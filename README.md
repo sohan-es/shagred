@@ -1,21 +1,15 @@
 <br>
 
 <p align="center">
-  <img src="assets/icon.svg" alt="" width="72">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/cave-dark.svg">
+    <img src="assets/cave-light.svg" alt="Shagred" width="760">
+  </picture>
 </p>
 
 <h3 align="center">Shagred</h3>
 
 <p align="center">Test if your AI understands how people really type.</p>
-
-<br>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/idea-dark.svg">
-    <img src="assets/idea-light.svg" alt="One question typed in five ways. The demo agent understood two of them." width="640">
-  </picture>
-</p>
 
 <br>
 
