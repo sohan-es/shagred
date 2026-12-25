@@ -1,0 +1,40 @@
+# Test file for a made-up food delivery app. Copy it and change it for your own app.
+
+[agent]
+url = "http://localhost:8000/chat"   # where your agent listens
+
+[[case]]
+id = "order-status"
+english = "Where is my order 4512?"
+banglish = "amar order 4512 kothay?"
+expect = { tool = "order_status", args = { order_id = "4512" } }
+
+[[case]]
+id = "cancel-order"
+english = "Please cancel my order 4512"
+banglish = "amar order 4512 cancel kore den"
+expect = { tool = "cancel_order", args = { order_id = "4512" } }
+
+[[case]]
+id = "refund"
+english = "I want a refund for order 7781"
+banglish = "order 7781 er taka ferot chai"
+expect = { tool = "get_refund", args = { order_id = "7781" } }
+
+[[case]]
+id = "change-address"
+english = "I want to change my delivery address"
+banglish = "amar delivery address change korte chai"
+expect = { tool = "change_address" }
+
+[[case]]
+id = "menu"
+english = "Show me the menu"
+banglish = "menu ta dekhte chai"
+expect = { tool = "show_menu" }
+
+[[case]]
+id = "do-not-cancel"
+english = "The food is good, thank you"
+banglish = "khabar onek bhalo chilo, dhonnobad"
+expect = { tool = "" }               # empty: the agent should only talk
