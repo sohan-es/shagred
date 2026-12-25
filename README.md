@@ -1,17 +1,11 @@
-<br>
-
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/cave-dark.svg">
-    <img src="assets/cave-light.svg" alt="Shagred" width="760">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
+    <img src="assets/cover-light.svg" alt="Shagred" width="100%">
   </picture>
 </p>
 
-<h3 align="center">Shagred</h3>
-
-<p align="center">Test if your AI understands how people really type.</p>
-
-<br>
+<p align="center"><b>Test if your AI understands how people really type.</b></p>
 
 Many people write Bangla in English letters, with short forms and spelling mistakes. Shagred rewrites your test questions that way, asks your AI, and shows what it got wrong.
 
