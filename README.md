@@ -1,24 +1,28 @@
-<p align="center">
+<h1>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/cover-dark.svg">
-    <img src="assets/cover-light.svg" alt="Shagred" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <img src="assets/logo-light.svg" alt="Shagred" width="420">
   </picture>
-</p>
+</h1>
 
-<p align="center"><b>Test if your AI understands how people really type.</b></p>
+**Test if your AI understands how people really type.**
 
-Many people write Bangla in English letters, with short forms and spelling mistakes. Shagred rewrites your test questions that way, asks your AI, and shows what it got wrong.
+Your AI understands "Where is my order?". Does it understand `amr oder kothay vai`?
 
-## Install
+Many people write Bangla in English letters (Banglish), with short forms and spelling mistakes. Shagred rewrites your test questions that way, asks your AI, and shows what it got wrong.
+
+*Shagred (শাগরেদ) is Bangla for "apprentice". This is your apprentice's exam.*
+
+## Try it
+
+You need Python 3.11 or newer. The demo needs no AI and no key.
 
 ```bash
 pip install git+https://github.com/sohan-es/shagred
 shagred demo
 ```
 
-You need Python 3.11 or newer. The demo needs no AI and no key.
-
-## Use
+## Test your own AI
 
 Make a test file with `shagred init shagred.toml`, then write your questions and what your AI should do:
 
@@ -37,12 +41,12 @@ expect = { tool = "order_status", args = { order_id = "4512" } }
 shagred run shagred.toml
 ```
 
-You get a report with a score for English and for each way of typing, and a list of every question your AI missed. The [guide](docs/guide.md) shows how to connect your AI and how the scoring works.
+You get a score for each way of typing, and a list of every question your AI missed. The [guide](docs/guide.md) shows how to connect your AI.
 
 > [!WARNING]
 > Shagred sends real questions such as "cancel my order". Use a test copy of your AI.
 
-## Contributing
+## Help
 
 Shagred is new and only knows Banglish for now. The best help is **how you really type**: fix a spelling in [`banglish.py`](src/shagred/banglish.py) or open an issue. Please never add real customers' messages.
 
