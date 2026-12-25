@@ -1,4 +1,4 @@
-"""Draws the pictures in the README from a real run of the demo, so they never show made-up results.
+"""Draws the pictures in the README and the guide from a real run of the demo, so they never show made-up results.
 
     PYTHONPATH=src python3 tools/draw_readme.py
 """
@@ -13,12 +13,11 @@ from shagred.core import load, run, scores
 ASSETS = Path(__file__).parent.parent / "assets"
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif"
 THEMES = {
-    "light": {"text": "#1f2328", "muted": "#59636e", "line": "#d1d9e0", "card": "#f6f8fa", "good": "#057666", "bad": "#c4432b", "soft": "#e4e9ed"},
-    "dark": {"text": "#f0f6fc", "muted": "#9198a1", "line": "#3d444d", "card": "#151b23", "good": "#00e8ba", "bad": "#ff8a70", "soft": "#262c36"},
+    "light": {"text": "#1f2328", "muted": "#59636e", "line": "#e4e9ed", "good": "#057666", "bad": "#c4432b", "soft": "#e4e9ed"},
+    "dark": {"text": "#f0f6fc", "muted": "#9198a1", "line": "#262c36", "good": "#00e8ba", "bad": "#ff8a70", "soft": "#262c36"},
 }
 STYLES = {"banglish": "Neat Banglish", "spelling": "Other spelling", "short": "Short, like in chat", "typo": "Typing mistake", "casual": "Casual words"}
-MINT = ('<defs><linearGradient id="mint"><stop offset="0" stop-color="#34F8D2"/><stop offset="1" stop-color="#00D9AE"/></linearGradient>'
-        '<linearGradient id="deep"><stop offset="0" stop-color="#052522"/><stop offset="1" stop-color="#057666"/></linearGradient></defs>')
+MINT = ('<defs><linearGradient id="mint"><stop offset="0" stop-color="#34F8D2"/><stop offset="1" stop-color="#00D9AE"/></linearGradient></defs>')
 
 
 def leaf(x, y, w, h, r, extra):
@@ -35,24 +34,19 @@ def svg(width, height, label, body):
             f'aria-label="{escape(label)}" font-family="{FONT}">{MINT}{body}</svg>\n')
 
 
-def idea(results, neat, c):
-    """One neat line on the left, the ways people type it on the right, and what the agent understood."""
-    rows = [next(r for r in results if r.style == s) for s in STYLES]
-    high, gap = 62, 12
-    middle = (len(rows) * (high + gap) - gap) / 2 + 1
-    body = ""
-    for i, r in enumerate(rows):
-        y = i * (high + gap) + 1
-        good = r.status == "pass"
-        body += f'<path d="M286 {middle}C340 {middle} 336 {y + high / 2} 390 {y + high / 2}" fill="none" stroke="{c["good"] if good else c["line"]}" stroke-width="2"/>'
-        body += leaf(390, y, 449, high, 22, f'fill="{c["card"]}" stroke="{c["line"]}"')
-        body += text(414, y + 24, STYLES[r.style], 13, c["muted"]) + text(414, y + 47, r.question, 18, c["text"], 'font-weight="500"')
-        x, m, color = 806, y + high / 2, c["good"] if good else c["bad"]
-        mark = f"M{x - 7} {m}l5 5 9 -10" if good else f"M{x - 6} {m - 6}l12 12M{x + 6} {m - 6}l-12 12"
-        body += f'<path d="{mark}" fill="none" stroke="{color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-    body += leaf(1, middle - 38, 285, 76, 30, 'fill="url(#deep)"')
-    body += text(27, middle - 9, "You write one line", 13, "#9ff3df") + text(27, middle + 17, neat, 18, "#ffffff", 'font-weight="600"')
-    return svg(840, len(rows) * (high + gap) - gap + 2, "One neat Banglish line, typed in five ways, and which ones the demo agent understood", body)
+def idea(results, c):
+    """One question typed in five ways, and which ones the demo agent understood."""
+    body, high = "", 46
+    for i, style in enumerate(STYLES):
+        r = next(r for r in results if r.style == style)
+        y, good = i * high, r.status == "pass"
+        if i:
+            body += f'<path d="M0 {y}H640" stroke="{c["line"]}"/>'
+        body += text(0, y + 29, STYLES[style], 14, c["muted"]) + text(190, y + 29, r.question, 16, c["text"])
+        m, color = y + high / 2, c["good"] if good else c["bad"]
+        mark = f"M622 {m}l4 4 8 -9" if good else f"M623 {m - 5}l10 10M633 {m - 5}l-10 10"
+        body += f'<path d="{mark}" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+    return svg(640, high * len(STYLES), "One question typed in five ways, and which ones the demo agent understood", body)
 
 
 def chart(results, c):
@@ -75,5 +69,5 @@ if __name__ == "__main__":
         results = run(url, cases)
     first = [r for r in results if r.case == cases[0].id]
     for theme, colors in THEMES.items():
-        (ASSETS / f"idea-{theme}.svg").write_text(idea(first, cases[0].banglish, colors), encoding="utf-8")
+        (ASSETS / f"idea-{theme}.svg").write_text(idea(first, colors), encoding="utf-8")
         (ASSETS / f"scores-{theme}.svg").write_text(chart(results, colors), encoding="utf-8")

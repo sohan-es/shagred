@@ -86,11 +86,18 @@ Numbers, codes like `AB-12`, the names in `keep`, and "not" words such as `na` n
 
 ### Where the spellings come from
 
-[`spellings.json`](../src/shagred/spellings.json) holds 1,778 words and how often each spelling was used, counted in the training part of [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) (MIT licence). It has only words and counts, no posts. On 1,848 other posts from the same dataset, it knew 88% of the words people used.
+[`spellings.json`](../src/shagred/spellings.json) holds 1,778 words and how often each spelling was used, counted in 29,393 real posts from the training part of [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) (MIT licence). It has only words and counts, no posts. On 1,848 other posts from the same dataset, it knew 88% of the words people used.
 
 ## How it scores
 
 A question is right when the AI used an expected tool with the expected arguments, and no other tool except the ones in `allow`. A question the AI did not answer is listed apart and is not counted as wrong.
+
+This is how the pretend food app in the demo scores. It is only an example, not a score of any real AI.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/scores-dark.svg">
+  <img src="../assets/scores-light.svg" alt="Demo scores for each way of typing. English and neat Banglish get 100%, short chat style gets the lowest score." width="640">
+</picture>
 
 - **Fair comparison.** Every way of typing is asked the same number of times, English too. Every case counts the same in the score.
 - **Likely range.** Where the score would probably be with many more cases like yours. With 6 cases it is wide. Use 20 or more for a score you can trust.
