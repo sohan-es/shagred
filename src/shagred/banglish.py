@@ -14,17 +14,11 @@ from importlib.resources import files
 # {spelling: times used} for each word, counted in real posts by tools/build_spellings.py
 COUNTED = json.loads((files("shagred") / "spellings.json").read_text(encoding="utf-8"))
 
-# Shop words that are too rare in those posts. These spellings are OUR GUESS, not counted: please correct them.
+# Words that are too rare in those posts. These spellings are OUR GUESS, not counted: please correct them.
 # The first is the neat spelling, and is used most. A word may appear in one line only (tests check this).
 GUESSED = """
-order oder ordar odar
-delivery delivary delibery dlivery
-cancel cancle cencel kensel
-refund rifund refnd
-biriyani biryani biriani
-khabar khabr kabar
-ferot ferat firot
-menu manu menue
+booking buking boking
+appointment apointment appoinment
 """
 GUESSED_MAIN = 0.75  # share of the neat spelling: about what common words have in the real posts
 
@@ -32,6 +26,10 @@ GUESSED_MAIN = 0.75  # share of the neat spelling: about what common words have 
 # The number is how often people did it in the same real posts.
 SOUNDS = (("bh", "v", .23), ("sh", "s", .20), ("ch", "c", .20), ("^e", "a", .19), ("dh", "d", .13), ("kh", "k", .09),
           ("aa", "a", .06), ("y$", "i", .05), ("th", "t", .05), ("u", "o", .035), ("e$", "a", .025), ("v", "bh", .02))
+
+# In real posts of 4 to 9 words that have a shortened word: how many words are short
+SHORT_WORDS = {1: .85, 2: .13, 3: .02}
+SHORT_RARE = .04  # how often a word is shortened in those posts, for words without a known short form
 
 # Changing these could turn "do it" into "don't do it", so they always stay as written.
 NEGATIVES = frozenset("na naa nah nh nai nay nei ni ne no noi noy ny not never dont don't".split())
@@ -57,7 +55,11 @@ KEYS = {
 
 GROUPS = [line.split() for line in GUESSED.split("\n") if line.strip()]
 # {spelling: every spelling of that word, with its weight}
-WAYS = {spelling: ways for ways in COUNTED for spelling in ways}
+WAYS: dict[str, dict[str, float]] = {}
+for _ways in COUNTED:
+    for _spelling in _ways:  # "oder" is a word ("their") and also a way to write "order": as typed, it is the first
+        if _spelling not in WAYS or _spelling == max(_ways, key=_ways.get):
+            WAYS[_spelling] = _ways
 for _group in GROUPS:
     _ways = {w: (1 - GUESSED_MAIN) / (len(_group) - 1) for w in _group} | {_group[0]: GUESSED_MAIN}
     WAYS |= dict.fromkeys(_group, _ways)
@@ -94,16 +96,21 @@ def _vowels(word: str) -> int:
     return sum(c in "aeiou" for c in word)
 
 
-def _shorter(word: str, rng: random.Random) -> dict[str, float]:
-    """Chat style: vowels dropped from the middle ("amar" -> "amr")."""
-    known = {w: n for w, n in _spellings(word).items() if len(w) < len(word) and _vowels(w) < _vowels(word)}
+def _shorter(word: str) -> dict[str, float]:
+    """Chat style: the word itself, and the ways people write it with fewer vowels ("amar" -> "amr")."""
+    ways = _spellings(word)
+    known = {w: n for w, n in ways.items() if len(w) < len(word) and _vowels(w) < _vowels(word)}
     if known:
-        return known
+        return {word: ways.get(word, 0)} | known
     inner = [i for i in range(1, len(word) - 1) if word[i] in "aeiou"]
-    if len(word) < 4 or not inner:
+    if len(word) < 4 or not inner or _vowels(word) < 2:
         return {}
-    i = rng.choice(inner)
-    return {word[:i] + word[i + 1:]: 1}
+    # A word without a known short form: one vowel goes, the first one most often, as in the real posts
+    short = {}
+    for n, i in enumerate(inner):
+        new = word[:i] + word[i + 1:]
+        short[new] = short.get(new, 0) + (.7 if n == 0 else .3 / (len(inner) - 1)) * SHORT_RARE
+    return {word: 1 - SHORT_RARE} | short
 
 
 def _slip(word: str, rng: random.Random) -> dict[str, float]:
@@ -127,11 +134,11 @@ def _safe(old: str, new: str) -> bool:
     if new == old or _is_no(new):
         return False
     if new in WAYS:
-        return WAYS[new] is WAYS.get(old)
+        return new in WAYS.get(old, ())
     return new not in OTHER_WORDS
 
 
-def _pick(ways: dict[str, float], rng: random.Random) -> str:
+def _pick(ways: dict, rng: random.Random):
     return rng.choices(list(ways), list(ways.values()))[0]
 
 
@@ -145,7 +152,7 @@ def _rewrite(text: str, style: str, rng: random.Random, keep: frozenset[str]) ->
         # Order numbers, codes (AB-12), names and "not" words stay exactly as written
         if not part[0].isalpha() or beside_digit or word in keep or _is_no(word) or part.isupper():
             continue
-        ways = {"spelling": lambda: _spellings(word), "short": lambda: _shorter(word, rng), "typo": lambda: _slip(word, rng)}[style]()
+        ways = {"spelling": lambda: _spellings(word), "short": lambda: _shorter(word), "typo": lambda: _slip(word, rng)}[style]()
         new = {w: n for w, n in ways.items() if _safe(word, w)}
         if new:
             options[i] = new
@@ -155,8 +162,12 @@ def _rewrite(text: str, style: str, rng: random.Random, keep: frozenset[str]) ->
     if style == "spelling":  # each word changes as often as people change it, and at least one word does
         chosen = [i for i in options if rng.random() < change[i]] or [_pick(change, rng)]
     else:
-        most = 2 if style == "typo" else len(options)
-        chosen = rng.sample(sorted(options), rng.randint(1, min(most, len(options))))
+        many = rng.randint(1, 2) if style == "typo" else _pick(SHORT_WORDS, rng)
+        left = dict(change) if style == "short" else dict.fromkeys(options, 1)  # words people often shorten come first
+        chosen = []
+        while left and len(chosen) < many:
+            chosen.append(_pick(left, rng))
+            del left[chosen[-1]]
     for i in chosen:
         parts[i] = _pick(options[i], rng)
     return "".join(parts)

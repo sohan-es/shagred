@@ -9,6 +9,7 @@ import random
 import tomllib
 import urllib.request
 from collections import defaultdict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from itertools import product
@@ -144,23 +145,28 @@ def judge(case: Case, calls: list[dict]) -> str:
     return ""
 
 
-def run(url: str, cases: list[Case], per_style: int = 3, seed: str = "1", timeout: float = 60, workers: int = 4,
+def run(agent: str | Callable, cases: list[Case], per_style: int = 3, seed: str = "1", timeout: float = 60, workers: int = 4,
         repeat: int = 1) -> list[Result]:
-    if not url.startswith(("http://", "https://")):
+    """`agent` is your agent's address, or a function called like `ask` without the address (see models.py)."""
+    if isinstance(agent, str) and not agent.startswith(("http://", "https://")):
         raise ConfigError("Give your agent's address, for example url = \"http://localhost:8000/chat\" under [agent]")
 
     def one(item: tuple[Case, str, str]) -> Result:
         case, style, text = item
         expected = {"tool": case.tools, "args": case.args, "allow": case.allow}
         try:
-            calls, reply = ask(url, case, style, text, timeout)
+            calls, reply = ask(agent, case, style, text, timeout) if isinstance(agent, str) else agent(case, style, text, timeout)
         except (OSError, ValueError, http.client.HTTPException) as e:
             return Result(case.id, style, text, expected, [], "", "error", str(e))
         why = judge(case, calls)
         return Result(case.id, style, text, expected, calls, reply, "fail" if why else "pass", why)
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        return list(pool.map(one, questions(cases, per_style, seed, repeat)))
+        try:
+            return list(pool.map(one, questions(cases, per_style, seed, repeat)))
+        except BaseException:  # such as a wrong key, or Ctrl+C: don't ask (and pay for) the rest
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
 
 
 def _mean(numbers) -> float | None:

@@ -7,7 +7,7 @@
 
 **Test if your AI understands how people really type.**
 
-Your AI understands "Where is my order?". Does it understand `amr oder kothay vai`?
+Your AI understands "Where is my order?". Does it understand `amr oder kothai vai`?
 
 Many people write Bangla in English letters (Banglish), with short forms and spelling mistakes. Shagred rewrites your test questions that way, asks your AI, and shows what it got wrong.
 
@@ -52,4 +52,4 @@ Shagred is new and only knows Banglish for now. The best help is **how you reall
 
 ## License
 
-[MIT](LICENSE). Spellings counted in [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit).
+[MIT](LICENSE). Spellings counted in [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) and [four more collections](docs/guide.md#where-the-spellings-come-from).

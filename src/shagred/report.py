@@ -106,12 +106,12 @@ th.n {{ text-align: right; }} .verdict {{ font-size: 1.15em; font-weight: 600; m
 """
 
 
-def save(results: list[Result], folder: str | Path, title: str) -> Path:
+def save(results: list[Result], folder: str | Path, title: str, about: dict | None = None) -> Path:
     """report.html to read, results.json with everything, failures.jsonl to fix or train with."""
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.html").write_text(page(results, title), encoding="utf-8")
-    everything = {"scores": scores(results), "gap": gap(results), "cases": by_case(results), "results": [asdict(r) for r in results]}
+    everything = {"about": about or {}, "scores": scores(results), "gap": gap(results), "cases": by_case(results), "results": [asdict(r) for r in results]}
     (out / "results.json").write_text(json.dumps(everything, ensure_ascii=False, indent=1), encoding="utf-8")
     failed = [{"input": g["result"].question, "expected": g["result"].expected, "got": g["result"].got, "style": g["result"].style,
                "case": g["result"].case, "failed": g["failed"], "asked": g["asked"]} for g in failures(results)]

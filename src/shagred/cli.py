@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import argparse
 import sys
+from datetime import date
 from importlib.resources import files
 from pathlib import Path
 
 from . import __version__, demo, report
 from .core import ConfigError, load, questions, run, scores
+from .models import Model, load_app
 
 
-def _finish(results, out: str, title: str, min_score: int | None) -> int:
-    page = report.save(results, out, title)
+def _finish(results, out: str, title: str, min_score: int | None, about: dict | None = None) -> int:
+    page = report.save(results, out, title, about)
     print(report.table(results))
     answered = any(r.status != "error" for r in results)
     if answered:
@@ -71,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
     p = commands.add_parser("run", parents=[options, asking, saving], help="ask your agent and score it")
     p.add_argument("file")
     p.add_argument("--url", help="your agent's address, instead of the one in the file")
+    p.add_argument("--model", metavar="COMPANY/NAME", help="ask an AI model directly instead of your agent. This can cost money")
     p.add_argument("--timeout", type=float, default=60, metavar="SECONDS")
     p.add_argument("--workers", type=int, default=4, metavar="N", help="questions asked at the same time (default 4)")
     args = parser.parse_args(argv)
@@ -95,8 +98,16 @@ def main(argv: list[str] | None = None) -> int:
             lines = [f"{case.id}\t{style}\t{text}" for case, style, text in questions(cases, args.per_style, args.seed)]
             print("\n".join(dict.fromkeys(lines)))  # each line once
             return 0
-        results = run(args.url or url, cases, args.per_style, args.seed, args.timeout, args.workers, args.repeat)
-        return _finish(results, args.out, f"Shagred: {Path(args.file).stem}", args.min_score)
+        agent, about = args.url or url, {"seed": args.seed, "date": date.today().isoformat()}
+        if args.model:
+            agent = Model(args.model, *load_app(args.file, cases), args.url or "")
+            about["model"] = args.model
+            print(f"Asking {args.model} {len(questions(cases, args.per_style, args.seed, args.repeat))} questions\n")
+        results = run(agent, cases, args.per_style, args.seed, args.timeout, args.workers, args.repeat)
+        if args.model:
+            about["tokens"] = agent.tokens
+            print(f"Used {agent.tokens['in']:,} tokens in and {agent.tokens['out']:,} tokens out\n")
+        return _finish(results, args.out, f"Shagred: {args.model or Path(args.file).stem}", args.min_score, about)
     except ConfigError as e:
         print(f"shagred: {e}", file=sys.stderr)
         return 2

@@ -1,20 +1,26 @@
 import contextlib
 import io
 import json
+import os
 import re
 import tempfile
+import threading
 import unittest
 from collections import Counter
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
 from pathlib import Path
+from unittest import mock
 
 from shagred import demo
 from shagred.banglish import COUNTED, GROUPS, NEGATIVES, OTHER_WORDS, STYLES, WAYS, variants
 from shagred.cli import main
 from shagred.core import Case, ConfigError, Result, gap, judge, likely_range, load, questions, run, scores
+from shagred.models import COMPANIES, Model, Tool, load_app
 from shagred.report import failures, page, verdict
 
 FOOD = str(files("shagred") / "food.toml")
+SERVICES = str(Path(__file__).parent.parent / "questions" / "services.toml")
 
 
 def quiet(*argv):
@@ -26,9 +32,8 @@ def quiet(*argv):
 
 class Banglish(unittest.TestCase):
     def test_no_word_is_in_two_groups(self):
-        for groups in (GROUPS, COUNTED):
-            words = Counter(w for g in groups for w in g)
-            self.assertEqual([w for w, n in words.items() if n > 1], [])
+        words = Counter(w for g in (*GROUPS, *COUNTED) for w in g)
+        self.assertEqual([w for w, n in words.items() if n > 1], ["oder"])  # "their", or "order" in a shop
         self.assertFalse(NEGATIVES & {w for g in GROUPS for w in g})
 
     def test_common_spellings_come_more_often(self):
@@ -36,6 +41,19 @@ class Banglish(unittest.TestCase):
         self.assertGreater(seen["valo"], 5 * seen["vlo"])
         self.assertGreater(seen["vlo"], 0)
         self.assertEqual(set(seen) - set(WAYS["bhalo"]), set())
+
+    def test_short_shortens_about_as_many_words_as_people_do(self):
+        line = "amar order ta kothay ache bolte parben"
+        changed = [sum(a != b for a, b in zip(line.split(), v.split()))
+                   for seed in range(400) for v in variants(line, "short", 1, str(seed))]
+        self.assertEqual(len(changed), 400)
+        self.assertLessEqual(max(changed), 3)
+        self.assertAlmostEqual(changed.count(1) / 400, .85, delta=.06)
+
+    def test_oder_can_mean_order_but_never_the_other_way(self):
+        seen = {w for seed in range(300) for v in variants("oder order", "spelling", 2, str(seed)) for w in [tuple(v.split())]}
+        self.assertEqual({first for first, _ in seen}, {"oder"})
+        self.assertIn("oder", {second for _, second in seen})
 
     def test_same_seed_same_questions(self):
         for style in STYLES:
@@ -73,7 +91,7 @@ class Banglish(unittest.TestCase):
                 for v in variants("amar taka tomar khabar", style, 4, str(seed)):
                     self.assertFalse(OTHER_WORDS & set(v.split()), v)
                     for old, new in zip("amar taka tomar khabar".split(), v.split()):
-                        self.assertIs(WAYS.get(new, WAYS[old]), WAYS[old], v)
+                        self.assertTrue(new not in WAYS or new in WAYS[old], v)
 
 
 class Judge(unittest.TestCase):
@@ -202,6 +220,145 @@ class Whole(unittest.TestCase):
             html = page(run(url, [Case("c", "<script>x</script> kothay", tools=["t"])]), "<b>")
         self.assertNotIn("<script>", html)
         self.assertNotIn("<b></", html.split("<h1>")[1][:8])
+
+
+@contextlib.contextmanager
+def company(*answers):
+    """A pretend AI company on this computer. It gives these (status, headers, body) answers, then repeats the last."""
+    asked = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            asked.append((dict(self.headers), body))
+            status, headers, answer = answers[min(len(asked), len(answers)) - 1]
+            data = json.dumps(answer).encode()
+            self.send_response(status)
+            for k, v in (headers | {"Content-Length": str(len(data))}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{http.server_port}/", asked
+    finally:
+        http.shutdown()
+        http.server_close()
+
+
+USED = [{"name": "pay", "arguments": {"amount": "500"}}]
+ANSWERS = {  # the same answer, in the shape each company sends it
+    "anthropic": {"stop_reason": "tool_use", "usage": {"input_tokens": 7, "output_tokens": 3}, "content": [
+        {"type": "thinking", "thinking": ""}, {"type": "text", "text": "ok"},
+        {"type": "tool_use", "id": "1", "name": "pay", "input": {"amount": "500"}}]},
+    "openai": {"status": "completed", "usage": {"input_tokens": 7, "output_tokens": 3}, "output": [
+        {"type": "reasoning"}, {"type": "message", "content": [{"type": "output_text", "text": "ok"}]},
+        {"type": "function_call", "name": "pay", "arguments": '{"amount": "500"}'}]},
+    "google": {"usage": {"prompt_tokens": 7, "completion_tokens": 3}, "choices": [{"finish_reason": "tool_calls", "message": {
+        "content": "ok", "tool_calls": [{"type": "function", "function": {"name": "pay", "arguments": '{"amount": "500"}'}}]}}]},
+}
+KEYS = {key: "secret-key" for _, key, _ in COMPANIES.values() if key}
+
+
+@mock.patch.dict(os.environ, KEYS)
+class Models(unittest.TestCase):
+    tools = [Tool("pay", "Pays", {"amount": "how much"})]
+    case = Case("c", "x", tools=["pay"], args={"amount": 500})
+
+    def model(self, name, url):
+        return Model(name, "Be kind", self.tools, url, wait=0)
+
+    def test_every_company_gives_the_same_result(self):
+        for name, answer in ANSWERS.items():
+            with self.subTest(name), company((200, {}, answer)) as (url, asked):
+                model = self.model(f"{name}/big-1", url)
+                self.assertEqual(model(self.case, "typo", "pya 500", 5), (USED, "ok"))
+                self.assertEqual(model.tokens, {"in": 7, "out": 3})
+                headers, body = asked[0]
+                self.assertEqual(body["model"], "big-1")
+                self.assertIn("pya 500", json.dumps(body))
+                self.assertIn("Be kind", json.dumps(body))
+                self.assertIn('"required": ["amount"]', json.dumps(body))
+                self.assertIn("secret-key", headers.get("Authorization", "") + headers.get("X-Api-Key", ""))
+                self.assertNotIn("secret-key", json.dumps(body))
+
+    def test_a_cut_off_or_refused_answer_is_not_counted_as_wrong(self):
+        bad = {"anthropic": {"stop_reason": "refusal", "content": []},
+               "openai": {"status": "incomplete", "incomplete_details": {"reason": "max_output_tokens"}, "output": []},
+               "google": {"choices": [{"finish_reason": "length", "message": {"content": "o"}}]}}
+        broken = {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{"function": {"name": "pay", "arguments": "{"}}]}}]}
+        for name, answer in (*bad.items(), ("google", broken), ("google", {}), ("google", [])):
+            with self.subTest(answer=answer), company((200, {}, answer)) as (url, _):
+                results = run(self.model(f"{name}/m", url), [self.case], 1)
+                self.assertEqual({r.status for r in results}, {"error"})
+
+    def test_a_busy_company_is_asked_again(self):
+        busy = (429, {"retry-after": "0"}, {})
+        with company(busy, (503, {}, {}), (200, {}, ANSWERS["google"])) as (url, asked):
+            self.assertEqual(self.model("google/m", url)(self.case, "typo", "x", 5)[0], USED)
+            self.assertEqual(len(asked), 3)
+        with company(busy) as (url, asked):
+            with self.assertRaises(ValueError):
+                self.model("google/m", url)(self.case, "typo", "x", 5)
+            self.assertEqual(len(asked), 4)
+
+    def test_a_wrong_key_stops_at_once_and_is_never_shown(self):
+        with company((401, {}, {"error": {"message": "bad key secret-key"}})) as (url, asked):
+            code, out, err = quiet("run", SERVICES, "--model", "openai/m", "--url", url, "--out", "/nonexistent")
+        self.assertEqual(code, 2)
+        self.assertIn("401", err)
+        self.assertNotIn("secret-key", out + err)
+        self.assertLess(len(asked), 30)
+
+    def test_the_key_only_goes_to_a_safe_address(self):
+        with self.assertRaises(ConfigError):
+            self.model("other/m", "http://example.com/chat/completions")
+        with self.assertRaises(ConfigError):
+            self.model("other/m", "")
+        with self.assertRaises(ConfigError):
+            self.model("nobody/m", "")
+        with mock.patch.dict(os.environ, {"OPENAI_API_KEY": ""}), self.assertRaises(ConfigError):
+            self.model("openai/m", "")
+        with company((200, {}, ANSWERS["google"])) as (other, stolen), company((302, {"Location": other}, {})) as (url, _):
+            with self.assertRaises(ValueError):
+                self.model("google/m", url)(self.case, "typo", "x", 5)
+            self.assertEqual(stolen, [])
+
+    def test_the_report_says_which_model_and_has_no_key(self):
+        with tempfile.TemporaryDirectory() as d, company((200, {}, ANSWERS["google"])) as (url, asked):
+            code, out, _ = quiet("run", SERVICES, "--model", "google/m", "--url", url, "--out", d, "--per-style", "1")
+            self.assertEqual((code, len(asked)), (0, 300))
+            self.assertIn("Asking google/m 300 questions", out)
+            about = json.loads((Path(d) / "results.json").read_text())["about"]
+            self.assertEqual((about["model"], about["tokens"]), ("google/m", {"in": 2100, "out": 900}))
+            for f in Path(d).iterdir():
+                self.assertNotIn("secret-key", f.read_text())
+
+    def test_the_50_questions_are_ready(self):
+        _, cases = load(SERVICES)
+        prompt, tools = load_app(SERVICES, cases)
+        self.assertEqual(len(cases), 50)
+        self.assertTrue(prompt)
+        self.assertEqual({t.name for t in tools}, {name for c in cases for name in c.tools})
+        self.assertTrue(all(c.english for c in cases))
+        for case, _, text in questions(cases):
+            for value in case.args.values():
+                if value.isdigit() or value in case.keep:
+                    self.assertIn(value, text)
+
+    def test_mistakes_in_the_tools_are_explained(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "t.toml"
+            case = '[[case]]\nid="a"\nbanglish="b"\nexpect={tool="t", args={n="1"}}\n'
+            for tool in ('name="t"', 'name="x"\ndescription="d"', 'name="t"\ndescription="d"', 'name="t"\ndescription="d"\nargs={n=5}'):
+                f.write_text(f"{case}[[tool]]\n{tool}\n")
+                with self.subTest(tool), self.assertRaises(ConfigError):
+                    load_app(f, load(f)[1])
 
 
 if __name__ == "__main__":
