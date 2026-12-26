@@ -85,5 +85,5 @@ table = re.findall(r"^\| (.+?) \| ([\d.]+)% \| \*\*([\d.]+)%\*\* \|", (ROOT / "d
 rows = [(name, float(english), float(banglish)) for name, english, banglish in table]
 for look in LOOKS:
     for phone in (False, True):
-        (ROOT / f"assets/scores-{'phone-' * phone}{look}.svg").write_text(draw(rows, look, phone), encoding="utf-8")
+        (ROOT / f"assets/card-{'phone-' * phone}{look}.svg").write_text(draw(rows, look, phone), encoding="utf-8")
 print(f"Drew {len(rows)} AIs")
