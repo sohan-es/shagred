@@ -7,7 +7,7 @@ from dataclasses import asdict
 from html import escape
 from pathlib import Path
 
-from .core import KINDS, Result, by_case, gap, grouped, scores
+from .core import KINDS, Result, by_case, change, gap, grouped, scores
 
 LABELS = {
     "english": "English",
@@ -39,6 +39,24 @@ def verdict(results: list[Result]) -> str:
     if g["english"] - g["banglish"] > 1e-9:
         return f"Banglish scored lower ({both}), but this could still be luck. Add more cases to be sure."
     return f"Banglish did not score lower ({both})." + (" Add more cases to be sure." if g["cases"] < 20 else "")
+
+
+def since(folder: str | Path, results: list[Result], about: dict) -> str:
+    """How the score changed since the last report in this folder. Empty when that was about another test file."""
+    try:
+        last = json.loads((Path(folder) / "results.json").read_text(encoding="utf-8"))
+        same = "file" in about and last["about"].get("file") == about["file"]
+        c = change(last["cases"], results) if same else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+    if not c:
+        return ""
+    other = f", with {last['about'].get('agent')}" if last["about"].get("agent") != about.get("agent") else ""
+    line = f"Last time ({last['about'].get('date')}{other}): Banglish {percent(c['before'])}. Now: {percent(c['now'])}."
+    if not c["better"] and not c["worse"]:
+        return f"{line} Nothing changed."
+    return (f"{line} {c['better']} of {c['cases']} cases got better, {c['worse']} got worse. "
+            + ("This is unlikely to be luck." if c["real"] else "This could still be luck."))
 
 
 def _again(all_scores: dict) -> bool:

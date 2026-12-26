@@ -7,6 +7,15 @@ pip install --upgrade git+https://github.com/sohan-es/shagred
 shagred --version
 ```
 
+## 0.3.0 (2026-12-27)
+
+- **Stop and go on.** Every answer is saved when it arrives. After Ctrl+C, a crash or no money left, add `--resume`: only the questions without an answer are asked
+- **`shagred check FILE`** asks your AI one question, to see if the connection works
+- **See what a fix did.** The next test says how the score changed since the last one, and if that could be luck
+- The test shows how far it is and how long it still takes
+- When your AI is off, the test stops after 5 questions and keeps your last report
+- Async Python functions work, and so do tool arguments given as text
+
 ## 0.2.2 (2026-12-27)
 
 - One way to add `/shagred`, for every coding agent: `npx skills add sohan-es/shagred`. It replaces the Claude Code plugin

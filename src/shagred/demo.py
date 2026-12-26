@@ -56,7 +56,7 @@ class _Handler(BaseHTTPRequestHandler):
 def server():
     """Runs the pretend agent on this computer only, on a free port. Gives its address."""
     http = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
-    threading.Thread(target=http.serve_forever, daemon=True).start()
+    threading.Thread(target=http.serve_forever, args=(.02,), daemon=True).start()
     try:
         yield f"http://127.0.0.1:{http.server_port}/chat"
     finally:

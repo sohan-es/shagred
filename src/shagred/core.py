@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import http.client
 import importlib.util
+import inspect
 import json
 import math
 import random
 import sys
+import threading
 import tomllib
 import urllib.request
 from collections import Counter, defaultdict
-from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
+from functools import partial
 from itertools import product
 from pathlib import Path
 
@@ -24,6 +28,10 @@ ORDER = ("english", "banglish", *STYLES)
 # A gap is called real below this chance. Stricter than the usual 0.05: with simulated agents that were equally good in
 # both languages, 0.05 gave up to 11% false alarms, and 0.02 gave up to 7%. It takes at least 6 cases to get below it.
 LUCK = 0.02
+
+# These many cases are tried first. When none of them gets an answer, the agent is probably off: don't ask the rest
+TRIED_FIRST = 5
+NO_ANSWER = (OSError, ValueError, http.client.HTTPException)
 
 
 # The kinds of mistakes, the worst first: the first two can cost the user money
@@ -137,9 +145,13 @@ def _read(answer) -> tuple[list[dict], str]:
     """The tools and the reply in an agent's answer."""
     if not isinstance(answer, dict) or not isinstance(answer.get("toolCalls", []), list):
         raise ValueError('the answer must look like {"text": "...", "toolCalls": [{"name": "...", "arguments": {}}]}')
-    calls = answer.get("toolCalls", [])
-    if not all(isinstance(c, dict) and isinstance(c.get("arguments", {}), dict) for c in calls):
-        raise ValueError("every tool call needs a name and arguments")
+    calls = []
+    for call in answer.get("toolCalls", []):
+        if isinstance(call, dict) and isinstance(call.get("arguments"), str):  # many AIs give the arguments as text
+            call = call | {"arguments": json.loads(call["arguments"] or "{}")}
+        if not isinstance(call, dict) or not isinstance(call.get("arguments", {}), dict):
+            raise ValueError("every tool call needs a name and arguments")
+        calls.append(call)
     return calls, str(answer.get("text", ""))
 
 
@@ -147,6 +159,7 @@ def load_function(path: str | Path) -> Callable | None:
     """The agent as a Python function, from python = "my_agent.py:answer" under [agent]. None when the file has no such line.
 
     The function gets the message and gives back the same as an agent with an address: {"text": "...", "toolCalls": [...]}.
+    It can be an async function too.
     """
     place = tomllib.loads(Path(path).read_text(encoding="utf-8")).get("agent", {}).get("python", "")
     if not place:
@@ -167,9 +180,20 @@ def load_function(path: str | Path) -> Callable | None:
     if not callable(function):
         raise ConfigError(f"{file} has no function called {name}")
 
+    loop = asyncio.new_event_loop()  # one for all questions, because an async client can't move to another
+    threading.Thread(target=loop.run_forever, daemon=True).start()
+
+    async def finish(answer, timeout: float):
+        return await asyncio.wait_for(answer, timeout)
+
     def agent(case: Case, style: str, text: str, timeout: float) -> tuple[list[dict], str]:
         try:
-            return _read(function(text))
+            answer = function(text)
+            if inspect.isawaitable(answer):
+                answer = asyncio.run_coroutine_threadsafe(finish(answer, timeout), loop).result()
+            return _read(answer)
+        except TimeoutError:
+            raise ValueError(f"no answer in {timeout:g} seconds") from None
         except Exception as e:  # one crash is one unanswered question, not the end of the test
             raise ValueError(f"{type(e).__name__}: {e}") from e
 
@@ -224,30 +248,64 @@ def mistake(case: Case, calls: list[dict]) -> tuple[str, str]:
     return "", ""
 
 
-def run(agent: str | Callable, cases: list[Case], per_style: int = 3, seed: str = "1", timeout: float = 60, workers: int = 4,
-        repeat: int = 1) -> list[Result]:
-    """`agent` is your agent's address, or a function called like `ask` without the address (see models.py)."""
-    if isinstance(agent, str) and not agent.startswith(("http://", "https://")):
+def reach(agent: str | Callable) -> Callable:
+    """The agent as something to call, also when it is an address."""
+    if not isinstance(agent, str):
+        return agent
+    if not agent.startswith(("http://", "https://")):
         raise ConfigError("Say how to reach your agent under [agent]: url = \"http://localhost:8000/chat\" or python = \"my_agent.py:answer\"")
+    return partial(ask, agent)
 
-    def one(item: tuple[Case, str, str]) -> Result:
-        case, style, text = item
+
+def run(agent: str | Callable, cases: list[Case], per_style: int = 3, seed: str = "1", timeout: float = 60, workers: int = 4,
+        repeat: int = 1, done: Iterable[dict] = (), each: Callable[[Result], None] | None = None) -> list[Result]:
+    """`agent` is your agent's address, or a function called like `ask` without the address (see models.py).
+
+    `done` has answers from before, as saved.py keeps them: those questions are not asked again.
+    `each` is called with every new result. When the agent answers none of the first few questions, the rest is not asked.
+    """
+    agent = reach(agent)
+
+    def one(case: Case, style: str, text: str, before: dict | None = None, problem: str = "") -> Result:
         expected = {"tool": case.tools, "args": case.args, "allow": case.allow}
         if case.also:
             expected["also"] = [{"tool": tools, "args": args} for tools, args in case.also]
         try:
-            calls, reply = ask(agent, case, style, text, timeout) if isinstance(agent, str) else agent(case, style, text, timeout)
-        except (OSError, ValueError, http.client.HTTPException) as e:
+            if problem:
+                raise ValueError(problem)
+            if before:
+                calls, reply = before["got"], before["reply"]
+            else:
+                calls, reply = agent(case, style, text, timeout)
+        except NO_ANSWER as e:
             return Result(case.id, style, text, expected, [], "", "error", str(e))
         kind, why = mistake(case, calls)
         return Result(case.id, style, text, expected, calls, reply, "fail" if why else "pass", why, kind)
 
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        try:
-            return list(pool.map(one, questions(cases, per_style, seed, repeat)))
-        except BaseException:  # such as a wrong key, or Ctrl+C: don't ask (and pay for) the rest
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise
+    items, results, earlier = questions(cases, per_style, seed, repeat), {}, defaultdict(list)
+    for answer in done:
+        earlier[answer["case"], answer["style"], answer["question"]].append(answer)
+    for n, (case, style, text) in enumerate(items):
+        if earlier[case.id, style, text]:
+            results[n] = one(case, style, text, earlier[case.id, style, text].pop())
+    left = [n for n in range(len(items)) if n not in results]
+    first = list({items[n][0].id: n for n in reversed(left)}.values())[-TRIED_FIRST:]
+
+    pool = ThreadPoolExecutor(max_workers=max(1, workers))
+    try:
+        for part in (first, [n for n in left if n not in first]):
+            if part is not first and first and all(results[n].status == "error" for n in first):
+                why = f"not asked, because the agent did not answer: {results[first[0]].why}"
+                results |= {n: one(*items[n], problem=why) for n in part}
+                break
+            asked = {pool.submit(one, *items[n]): n for n in part}
+            for answer in as_completed(asked):
+                results[asked[answer]] = answer.result()
+                if each:
+                    each(answer.result())
+    finally:  # after a wrong key or Ctrl+C: don't ask (and pay for) the rest, and don't wait for the open ones
+        pool.shutdown(wait=False, cancel_futures=True)
+    return [results[n] for n in range(len(items))]
 
 
 def _mean(numbers) -> float | None:
@@ -310,15 +368,34 @@ def gap(results: list[Result]) -> dict | None:
             if r.get("english") is not None and r["all banglish"] is not None]
     if not rows:
         return None
-    gaps = [e - b for e, b in rows]
+    chance = _chance([e - b for e, b in rows])
+    return {"english": _mean(e for e, _ in rows), "banglish": _mean(b for _, b in rows), "cases": len(rows),
+            "chance": chance, "real": chance < LUCK}
+
+
+def _chance(gaps: list[float]) -> float:
+    """How often flipping the gaps at random gives a sum at least this big."""
     if len(gaps) <= 12:
         flips = list(product((1, -1), repeat=len(gaps)))
     else:
         rng = random.Random(1)
         flips = [[1] * len(gaps)] + [[rng.choice((1, -1)) for _ in gaps] for _ in range(5000)]
-    chance = sum(sum(f * g for f, g in zip(flip, gaps)) >= sum(gaps) - 1e-9 for flip in flips) / len(flips)
-    return {"english": _mean(e for e, _ in rows), "banglish": _mean(b for _, b in rows), "cases": len(rows),
-            "chance": chance, "real": chance < LUCK}
+    return sum(sum(f * g for f, g in zip(flip, gaps)) >= sum(gaps) - 1e-9 for flip in flips) / len(flips)
+
+
+def change(before: dict[str, dict], results: list[Result]) -> dict | None:
+    """Did the agent get better in Banglish since an earlier test? `before` is what `by_case` gave then.
+
+    Compares only the cases that are in both tests. None when there are none.
+    """
+    rows = [(before[case].get("all banglish"), row["all banglish"]) for case, row in by_case(results).items() if case in before]
+    rows = [(old, new) for old, new in rows if old is not None and new is not None]
+    if not rows:
+        return None
+    gaps = [new - old for old, new in rows]
+    chance = min(1.0, 2 * _chance([-g for g in gaps] if sum(gaps) < 0 else gaps))  # it could go both ways
+    return {"before": _mean(old for old, _ in rows), "now": _mean(new for _, new in rows), "cases": len(rows),
+            "better": sum(g > 1e-9 for g in gaps), "worse": sum(g < -1e-9 for g in gaps), "chance": chance, "real": chance < LUCK}
 
 
 def grouped(results: list[Result]) -> list[dict]:

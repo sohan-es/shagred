@@ -3,6 +3,9 @@ import io
 import json
 import os
 import re
+import signal
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -16,7 +19,7 @@ from unittest import mock
 from shagred import __version__, demo
 from shagred.banglish import COUNTED, GROUPS, NEGATIVES, OTHER_WORDS, STYLES, WAYS, variants
 from shagred.cli import main
-from shagred.core import Case, ConfigError, gap, judge, likely_range, load, mistake, questions, Result, run, scores
+from shagred.core import TRIED_FIRST, Case, ConfigError, change, gap, judge, likely_range, load, mistake, questions, Result, run, scores
 from shagred.models import COMPANIES, Model, Tool, load_app
 from shagred.report import failures, page, table, verdict
 
@@ -301,6 +304,114 @@ class Whole(unittest.TestCase):
                 self.assertRegex(panel, r"(?s)English example \(right\).*Where is &lt;wanted&gt;\?.*order_status.*&lt;wanted&gt;")
 
 
+class Workflow(unittest.TestCase):
+    """Long tests: stop, go on, try the connection first, and see what a fix did."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dir = Path(folder.name)
+        self.file, self.left = str(self.dir / "shagred.toml"), self.dir / "unfinished.jsonl"
+        Path(self.file).write_text(Path(FOOD).read_text(encoding="utf-8").replace("[agent]", '[agent]\npython = "my_agent.py:answer"'))
+
+    def agent(self, code):
+        """An agent that writes down every message it gets."""
+        (self.dir / "my_agent.py").write_text("from pathlib import Path\nfrom shagred.demo import answer as right\n"
+                                              "log = Path(__file__).with_name('asked.txt')\n" + code)
+
+    def asked(self):
+        log = self.dir / "asked.txt"
+        lines = log.read_text().splitlines() if log.exists() else []
+        log.unlink(missing_ok=True)
+        return lines
+
+    def go(self, *more):
+        return quiet("run", self.file, "--per-style", "1", "--workers", "1", "--out", str(self.dir), *more)
+
+    NOTE = "def answer(message):\n    with log.open('a') as f:\n        f.write(message + '\\n')\n"
+
+    def test_going_on_asks_only_what_has_no_answer(self):
+        self.agent(self.NOTE + "    assert 'cancel' not in message, 'busy'\n    return right(message)")
+        code, _, err = self.go()
+        self.assertEqual((code, len(self.asked())), (0, 36))
+        self.assertIn("--resume", err)
+        kept = self.left.read_text().splitlines()
+        self.left.write_text("\n".join(kept) + '\n{"case": "cut o')  # the computer stopped while writing
+        self.agent(self.NOTE + "    return right(message)")
+        self.assertEqual(self.go("--resume", "--url", "http://localhost:9/")[0], 2)  # another agent: its answers can't be mixed
+        code, out, _ = self.go("--resume")
+        again = self.asked()
+        self.assertEqual((code, len(again)), (0, 36 - (len(kept) - 1)))
+        self.assertIn(f"{len(kept) - 1} already answered", out)
+        self.assertFalse(self.left.exists())
+        together = json.loads((self.dir / "results.json").read_text())["results"]
+        self.go()
+        self.assertEqual(together, json.loads((self.dir / "results.json").read_text())["results"])  # as if it never stopped
+        self.assertEqual(self.go("--resume")[0], 2)
+
+    @unittest.skipIf(sys.platform == "win32", "Ctrl+C works in another way there")
+    def test_ctrl_c_keeps_the_answers_and_leaves_at_once(self):
+        self.agent("import time\ndef answer(message):\n    time.sleep(30 if 'refund' in message else 0)\n    return right(message)")
+        test = subprocess.Popen([sys.executable, "-m", "shagred", "run", self.file, "--out", str(self.dir)], stderr=subprocess.PIPE,
+                                stdout=subprocess.DEVNULL, env=os.environ | {"PYTHONPATH": os.pathsep.join(sys.path)}, text=True)
+        end = time.monotonic() + 15
+        while time.monotonic() < end and not (self.left.exists() and len(self.left.read_text().splitlines()) > 4):
+            time.sleep(.02)
+        test.send_signal(signal.SIGINT)
+        self.assertIn("answers are saved", test.communicate(timeout=10)[1])
+        self.assertEqual(test.returncode, 130)
+        self.assertGreater(len(self.left.read_text().splitlines()), 4)
+
+    def test_an_agent_that_is_off_is_asked_little_and_keeps_the_last_report(self):
+        self.agent(self.NOTE + "    return right(message)")
+        self.go()
+        self.asked()
+        before = (self.dir / "results.json").read_text()
+        self.agent(self.NOTE + "    raise OSError('off')")
+        code, _, err = self.go()
+        self.assertEqual((code, len(self.asked())), (2, TRIED_FIRST))
+        self.assertIn("OSError: off", err)
+        self.assertEqual((self.dir / "results.json").read_text(), before)
+        self.assertFalse(self.left.exists())
+
+    def test_async_agents_and_arguments_as_text(self):
+        self.agent("import asyncio, json\nlock = asyncio.Lock()\nasync def answer(message):\n    async with lock:\n        await asyncio.sleep(.001)\n"
+                   "    calls = [c | {'arguments': json.dumps(c['arguments'])} for c in right(message)['toolCalls']]\n    return {'text': 'ok', 'toolCalls': calls}")
+        code, out, _ = self.go("--workers", "4")
+        self.assertEqual(code, 0)
+        self.assertRegex(out, r"English +6/6 +100%")
+        self.agent("import asyncio\nasync def answer(message):\n    await asyncio.sleep(9)")
+        self.assertIn("no answer in 0.05 seconds", self.go("--timeout", "0.05")[2])
+
+    def test_check_asks_one_question(self):
+        self.agent(self.NOTE + "    return right(message)")
+        code, out, _ = quiet("check", self.file)
+        self.assertEqual((code, len(self.asked())), (0, 1))
+        self.assertRegex(out, r'(?s)order_status \{"order_id": "4512"\}.*The answer is right')
+        self.agent("def answer(message):\n    return 'hello'")
+        code, _, err = quiet("check", self.file)
+        self.assertEqual(code, 2)
+        self.assertIn("the answer must look like", err)
+
+    def test_the_next_report_says_what_changed(self):
+        self.agent("def answer(message):\n    return {}")
+        self.assertNotIn("Last time", self.go()[1])
+        self.assertIn("Nothing changed", self.go()[1])
+        self.agent("def answer(message):\n    return right(message)")
+        self.assertRegex(self.go()[1], r"Last time \(.*\): Banglish 17%\. Now: \d+%\. 5 of 6 cases got better, 0 got worse\.")
+        _, cases = load(FOOD)
+        worse = change({c.id: {"all banglish": 1.0} for c in cases}, [Result(c.id, "typo", "q", {}, [], "", "fail") for c in cases[:3]])
+        self.assertEqual((worse["cases"], worse["worse"], worse["real"]), (3, 3, False))  # 3 cases are too few to be sure
+
+    def test_a_password_in_the_address_is_not_saved(self):
+        with demo.server() as url:
+            quiet("run", self.file, "--url", url.replace("//", "//me:secret@") + "?key=secret", "--out", str(self.dir))
+            self.go("--url", url + "?key=secret")
+        self.assertIn(url.rstrip("/"), (self.dir / "results.json").read_text())
+        for f in self.dir.glob("*.json*"):
+            self.assertNotIn("secret", f.read_text())
+
+
 @contextlib.contextmanager
 def company(*answers):
     """A pretend AI company on this computer. It gives these (status, headers, body) answers, then repeats the last."""
@@ -322,7 +433,7 @@ def company(*answers):
             pass
 
     http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=http.serve_forever, daemon=True).start()
+    threading.Thread(target=http.serve_forever, args=(.02,), daemon=True).start()
     try:
         yield f"http://127.0.0.1:{http.server_port}/", asked
     finally:

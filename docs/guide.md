@@ -28,7 +28,7 @@ def answer(message):
     return {"text": "It is on the way.", "toolCalls": [{"name": "order_status", "arguments": {"order_id": "4512"}}]}
 ```
 
-It is called up to 4 times at once. Add `--workers 1` if your code can't do that. `--timeout` does not stop it.
+An `async def` works too. It is called up to 4 times at once: add `--workers 1` if your code can't do that. `--timeout` stops only an async function.
 
 **With a web address,** for any language. Put `url = "http://localhost:8000/chat"` there instead. Shagred sends each question as a POST request:
 
@@ -50,6 +50,8 @@ Your AI answers with its reply and the tools it used:
   ]
 }
 ```
+
+**Then try it.** `shagred check shagred.toml` asks one question and shows what came back.
 
 ## Write your questions
 
@@ -99,12 +101,25 @@ Your own file needs a `prompt` under `[agent]` and a `[[tool]]` for each thing t
 | Command | What it does |
 |---|---|
 | `shagred init FILE` | Makes a test file to start from |
+| `shagred check FILE` | Asks your AI one question, to see if it works |
 | `shagred make FILE` | Only shows the questions |
 | `shagred run FILE` | Asks your AI and saves a report |
+| `--resume` | Goes on with a test that stopped, and asks only what has no answer yet |
 | `--repeat 3` | Asks everything 3 times, to see if answers change |
 | `--min-score 85` | Fails below this Banglish score, or when a question was not answered |
 
 `shagred run --help` shows the rest.
+
+**If a test stops,** nothing is lost: use the same command with `--resume`. Do that only if you did not change your AI, because old and new answers are put together.
+
+**After a fix,** run the same command again without it. You see how the score changed, and if that could be luck.
+
+**On every change in GitHub,** with your key as a secret:
+
+```yaml
+- run: pip install git+https://github.com/sohan-es/shagred
+- run: shagred run shagred.toml --per-style 1 --min-score 85
+```
 
 ## The score
 

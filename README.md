@@ -42,6 +42,8 @@ pip install git+https://github.com/sohan-es/shagred
 shagred demo
 ```
 
+If pip says "externally managed", as on a new Ubuntu, write `pipx install` instead of `pip install`.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
   <img src="assets/demo-light.svg" alt="Example result of shagred demo, a pretend food app: English 100%, short like in chat 56%, typing mistakes 50%" width="560">
@@ -58,8 +60,9 @@ npx skills add sohan-es/shagred
 **By hand:** make a test file, write your messages in it, and run it. The [guide](docs/guide.md) shows how.
 
 ```bash
-shagred init shagred.toml
-shagred run shagred.toml
+shagred init shagred.toml    # make a test file
+shagred check shagred.toml   # ask one question, to see if it works
+shagred run shagred.toml     # ask everything
 ```
 
 > [!WARNING]

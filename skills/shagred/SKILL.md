@@ -20,11 +20,13 @@ App to test: $ARGUMENTS (if empty, look for it in this project).
 
 ## 1. Install
 
-Run `shagred --version`. If it is missing or older than 0.2.0, ask the user, then install it (Python 3.11 or newer):
+Run `shagred --version`. If it is missing or older than 0.3.0, ask the user, then install it (Python 3.11 or newer):
 
 ```bash
 pip install --upgrade git+https://github.com/sohan-es/shagred
 ```
+
+If pip says "externally managed", use `pipx install --force` with the same address.
 
 ## 2. Find the AI
 
@@ -51,7 +53,7 @@ def answer(message: str) -> dict:
     return {"text": reply.content or "", "toolCalls": calls}
 ```
 
-Only the first step of the AI is tested this way. If the AI must look something up first, list that tool in `allow`.
+An `async def answer` works too. Only the first step of the AI is tested this way. If the AI must look something up first, list that tool in `allow`.
 
 An app in another language, or one that is already a **test copy**, can use `url = "http://localhost:8000/chat"` instead. It gets `{"input": "..."}` as a POST and must answer `{"text": "...", "toolCalls": [{"name": "...", "arguments": {}}]}`.
 
@@ -98,13 +100,14 @@ Run `shagred make shagred.toml --per-style 1` and read the lines. Then show the 
 
 ## 5. Run
 
-Every case is asked in 6 ways (English and 5 kinds of Banglish), so 20 cases with `--per-style 1` are 120 questions. Say the number, get the yes, then:
+Every case is asked in 6 ways (English and 5 kinds of Banglish), so 20 cases with `--per-style 1` are 120 questions. Say the number, get the yes, then ask one question first, and everything only if that works:
 
 ```bash
+shagred check shagred.toml
 shagred run shagred.toml --per-style 1
 ```
 
-If answers are missing, fix the connection first. Use `--workers 1` for an app that can't answer two people at once.
+If it stops or answers are missing, fix the cause and add `--resume`: only the questions without an answer are asked. Use `--workers 1` for an app that can't answer two people at once.
 
 ## 6. Explain
 
@@ -126,6 +129,6 @@ Offer a fix, and make it only if the user agrees. Try the smallest first:
 2. A few lines in the system prompt: customers write Bangla in English letters, with short forms and mistakes; ask when an amount or number is unclear; "na" can mean don't
 3. A stronger model
 
-Don't copy test questions into the prompt: the score would go up, but the AI would not be better. After the fix, run again with new spellings, `--seed 2`, and compare both scores. Each run costs the same again, so ask first.
+Don't copy test questions into the prompt: the score would go up, but the AI would not be better. After the fix, run again with new spellings, `--seed 2`, and without `--resume`. It says how the score changed since the last run, and if that could be luck. Each run costs the same again, so ask first.
 
 To keep it working, offer a check in CI: `shagred run shagred.toml --per-style 1 --min-score 85`.
