@@ -53,6 +53,8 @@ Your AI answers with its reply and the tools it used:
 
 ## Write your questions
 
+`shagred init shagred.toml` makes a file to start from. Change the questions to your own, then run `shagred run shagred.toml`.
+
 ```toml
 [[case]]
 id = "order-status"
@@ -96,6 +98,7 @@ Your own file needs a `prompt` under `[agent]` and a `[[tool]]` for each thing t
 
 | Command | What it does |
 |---|---|
+| `shagred init FILE` | Makes a test file to start from |
 | `shagred make FILE` | Only shows the questions |
 | `shagred run FILE` | Asks your AI and saves a report |
 | `--repeat 3` | Asks everything 3 times, to see if answers change |
