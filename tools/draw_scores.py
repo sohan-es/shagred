@@ -13,8 +13,12 @@ COLORS = {  # one for each family: on a light page, on a dark page
     "claude": ("#D97757", "#D97757"), "gpt": ("#10A37F", "#10A37F"), "mistral": ("#FFAF00", "#FFAF00"),
     "gemma": ("#4285F4", "#4285F4"), "qwen": ("#7A5CFF", "#8B70FF"), "llama": ("#0064E0", "#0A6CF0"),
 }
-WIDE, LEFT, RIGHT, TOP, ROW, BAR = 760, 254, 524, 44, 44, 7
-COLUMNS = (236, 542, 654)  # where the lines between the columns are
+TITLE = "Which AI understands Banglish?"
+WIDE_TEXT = (["A benchmark for LLMs, and a tool to test your own AI.", "Banglish is Bangla typed in English letters, like \u201camr oder kothai vai\u201d."],
+             ["500 questions, 5 ways of typing Banglish. AI wrote them, and a person checked 30."])
+PHONE_TEXT = (["A benchmark for LLMs, and a tool to test", "your own AI. Banglish is Bangla typed in", "English letters: \u201camr oder kothai vai\u201d."],
+              ["500 questions, 5 ways of typing Banglish.", "AI wrote them, and a person checked 30."])
+BAR, PAD = 7, 24
 
 
 def family(name: str) -> str:
@@ -28,7 +32,7 @@ def icon(name: str, y: float, look: str) -> str:
     if look == "dark":
         svg = svg.replace("#082dff", color)  # this blue can't be seen on a dark page
     inside = re.sub("<title>.*?</title>", "", svg[svg.index(">") + 1:svg.rindex("</svg>")])
-    return f'<g transform="translate(16 {y}) scale({22 / 24:.4f})" fill="{color}" fill-rule="evenodd">{inside}</g>'
+    return f'<g transform="translate({PAD} {y}) scale({22 / 24:.4f})" fill="{color}" fill-rule="evenodd">{inside}</g>'
 
 
 def label(name: str, quiet: str) -> str:
@@ -40,32 +44,46 @@ def bar(x: float, end: float, y: float, color: str) -> str:
     return f'<rect x="{x:.1f}" y="{y}" width="{end - x:.1f}" height="{BAR}" fill="{color}"/>'
 
 
-def draw(rows: list[tuple[str, float, float]], look: str) -> str:
+def write(x: float, y: float, words: str, color: str, more: str = "") -> str:
+    return f'<text x="{x}" y="{y}" fill="{color}"{more}>{words}</text>'
+
+
+def draw(rows: list[tuple[str, float, float]], look: str, phone: bool) -> str:
+    """One card: the title, the table and a note. On a phone the bar goes under the name."""
     text, quiet, empty, grid = LOOKS[look]
-    end = TOP + ROW * len(rows)
-    high = end + 12
-    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDE} {high}" width="{WIDE}" height="{high}" role="img" '
-           'aria-label="Scores of AIs in Banglish and in English" '
+    wide, row = (420, 64) if phone else (838, 48)
+    about, note = PHONE_TEXT if phone else WIDE_TEXT
+    english_x, banglish_x = wide - PAD, wide - PAD - (84 if phone else 120)
+    left, right = (PAD, wide - PAD) if phone else (286, 572)
+    top = 80 + 27 * len(about) + 10  # where the table starts
+    first = top + 44
+    end = first + row * len(rows)
+    high = end + 27 * len(note) + 25
+    end_text, bold = ' text-anchor="end"', ' text-anchor="end" font-weight="600"'
+    lines = [f"M0 {y - .5}H{wide}" for y in [top, *(first + row * n for n in range(len(rows) + 1))]]
+    if not phone:
+        lines += [f"M{x}.5 {top}V{end}" for x in (262, 596, 716)]
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} {high}" width="{wide}" height="{high}" role="img" '
+           f'aria-label="{TITLE} Scores of {len(rows)} AIs in Banglish and in English" '
            "font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif\" font-size=\"18\">",
-           f'<path d="M.5 .5H{WIDE - .5}V{end - .5}H.5Z{"".join(f"M{x}.5 0V{end}" for x in COLUMNS)}'
-           f'{"".join(f"M0 {TOP + ROW * n - .5}H{WIDE}" for n in range(len(rows)))}" fill="none" stroke="{grid}"/>',
-           f'<text x="16" y="28.5" fill="{quiet}">AI</text>',
-           f'<text x="638" y="28.5" text-anchor="end" font-weight="600" fill="{text}">Banglish</text>',
-           f'<text x="744" y="28.5" text-anchor="end" fill="{quiet}">English</text>']
-    size = (RIGHT - LEFT) / 100
+           f'<path d="M.5 .5H{wide - .5}V{high - .5}H.5Z{"".join(lines)}" fill="none" stroke="{grid}"/>',
+           write(PAD, 52, TITLE, text, f' font-size="{21 if phone else 30}" font-weight="600"'),
+           *(write(PAD, 88 + 27 * n, words, quiet) for n, words in enumerate(about)),
+           write(PAD, top + 28.5, "AI", quiet), write(banglish_x, top + 28.5, "Banglish", text, bold),
+           write(english_x, top + 28.5, "English", quiet, end_text),
+           *(write(PAD, end + 32 + 27 * n, words, quiet) for n, words in enumerate(note))]
     for n, (name, english, banglish) in enumerate(rows):
-        y = TOP + (ROW - BAR) / 2 + ROW * n
-        line = y + BAR / 2 + 6.5
-        color = COLORS[family(name)][look == "dark"]
-        out += [icon(name, y + BAR / 2 - 11, look), f'<text x="50" y="{line}" fill="{text}">{label(name, quiet)}</text>',
-                bar(LEFT, RIGHT, y, empty), bar(LEFT, LEFT + banglish * size, y, color),
-                f'<text x="638" y="{line}" text-anchor="end" font-weight="600" fill="{text}">{banglish:.1f}%</text>',
-                f'<text x="744" y="{line}" text-anchor="end" fill="{quiet}">{english:.1f}%</text>']
+        middle = first + row * n + (24 if phone else row / 2)
+        y = middle + 20 if phone else middle - BAR / 2
+        out += [icon(name, middle - 11, look), write(PAD + 34, middle + 6.5, label(name, quiet), text),
+                bar(left, right, y, empty), bar(left, left + banglish * (right - left) / 100, y, COLORS[family(name)][look == "dark"]),
+                write(banglish_x, middle + 6.5, f"{banglish:.1f}%", text, bold), write(english_x, middle + 6.5, f"{english:.1f}%", quiet, end_text)]
     return "\n".join(out) + "\n</svg>\n"
 
 
 table = re.findall(r"^\| (.+?) \| ([\d.]+)% \| \*\*([\d.]+)%\*\* \|", (ROOT / "docs/scores.md").read_text(encoding="utf-8"), re.M)
 rows = [(name, float(english), float(banglish)) for name, english, banglish in table]
 for look in LOOKS:
-    (ROOT / f"assets/scores-{look}.svg").write_text(draw(rows, look), encoding="utf-8")
+    for phone in (False, True):
+        (ROOT / f"assets/scores-{'phone-' * phone}{look}.svg").write_text(draw(rows, look, phone), encoding="utf-8")
 print(f"Drew {len(rows)} AIs")

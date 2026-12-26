@@ -5,24 +5,20 @@
   <img src="assets/logo-light.svg" alt="Shagred, a Banglish benchmark for LLMs" width="360">
 </picture>
 
-**Which AI understands Banglish?**
-
-A benchmark for LLMs, and a tool to test your own AI.<br>Banglish is Bangla typed in English letters, like `amr oder kothai vai`.
-
-[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml) [![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE)
-
-<br>
+<br><br>
 
 <a href="https://sohan-es.github.io/shagred/">
   <picture>
+    <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/scores-phone-dark.svg">
+    <source media="(max-width: 600px)" srcset="assets/scores-phone-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="assets/scores-dark.svg">
-    <img src="assets/scores-light.svg" alt="Banglish scores: Claude Sonnet 5.6 99.5%, GPT-6.2 Sol 99.1%, Mistral 5 Nano 93.6%, Gemma 4 93.6%, GPT-6 Luna 92.7%, Claude Haiku 5.5 90.0%, Qwen 4 87.7%, gpt-oss 66.5%, Llama 3.1 38.4%" width="760">
+    <img src="assets/scores-light.svg" alt="Which AI understands Banglish, Bangla typed in English letters? Banglish scores: Claude Sonnet 5.6 99.5%, GPT-6.2 Sol 99.1%, Mistral 5 Nano 93.6%, Gemma 4 93.6%, GPT-6 Luna 92.7%, Claude Haiku 5.5 90.0%, Qwen 4 87.7%, gpt-oss 66.5%, Llama 3.1 38.4%. 500 questions, AI wrote them, and a person checked 30." width="100%">
   </picture>
 </a>
 
-500 questions, 5 ways of typing Banglish. AI wrote them, and a person checked 30.
-
 **[See the real mistakes](https://sohan-es.github.io/shagred/)** &nbsp;·&nbsp; [How we tested](docs/scores.md)
+
+[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml) [![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE)
 
 </div>
 
