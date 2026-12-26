@@ -7,6 +7,10 @@ pip install --upgrade git+https://github.com/sohan-es/shagred
 shagred --version
 ```
 
+## 0.2.1 (2026-12-27)
+
+- `/shagred` has one short line in the menu
+
 ## 0.2.0 (2026-12-27)
 
 - `/shagred` for Claude Code and other coding agents: it writes the test for your app, asks before it sends anything, and explains the result

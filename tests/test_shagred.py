@@ -463,7 +463,7 @@ class Version(unittest.TestCase):
         self.assertEqual(plugin["version"], __version__)
         self.assertEqual([p["name"] for p in shop["plugins"]], [plugin["name"]])
         skill = (root / "skills/shagred/SKILL.md").read_text(encoding="utf-8")
-        self.assertRegex(skill, r"\A---\nname: shagred\ndescription: .{50,1500}\n")
+        self.assertRegex(skill, r"\A---\nname: shagred\ndescription: .{40,90}\n")
         example = re.search(r"```toml\n(.*?)```", skill, re.S)[1]
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "t.toml").write_text(example, encoding="utf-8")

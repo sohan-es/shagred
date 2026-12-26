@@ -1,6 +1,6 @@
 ---
 name: shagred
-description: Test whether an AI agent or chatbot understands Banglish (Bangla typed in English letters), short forms and spelling mistakes, and help fix what it gets wrong. Use when the user wants to test, score or improve how their AI app, support bot or tool-calling agent handles Banglish, romanized Bangla or messy typing, or mentions Shagred. Not for translating text or for general unit tests.
+description: Test if your AI understands Banglish, short forms and spelling mistakes
 argument-hint: "[path to the AI app]"
 license: MIT
 ---
