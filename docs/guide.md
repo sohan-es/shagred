@@ -1,5 +1,12 @@
 # Guide
 
+| I want to | Go to |
+|---|---|
+| Test my own app | [Connect your AI](#connect-your-ai), then [write your questions](#write-your-questions) |
+| Test a model such as GPT or Claude | [Test an AI model by name](#test-an-ai-model-by-name) |
+| See every command | [Commands](#commands) |
+| Understand my result | [The score](#the-score) and [limits](#limits) |
+
 ## Connect your AI
 
 Shagred sends each question as a POST request:
@@ -76,10 +83,12 @@ Your own file needs a `prompt` under `[agent]` and a `[[tool]]` for each thing t
 
 ## The score
 
-- **Right** means the expected tool, the expected arguments, and no other tool unless you allowed it.
-- **Every way of typing** is asked the same number of times, English too.
-- **Likely range** shows how sure the score is. Use 20 or more questions.
-- **"Could still be luck"** means you need more questions to be sure.
+| In the report | Meaning |
+|---|---|
+| **Right** | The expected tool, the expected arguments, and no other tool unless you allowed it |
+| **Every way of typing** | Each is asked the same number of times, English too |
+| **Likely range** | How sure the score is. Use 20 or more questions |
+| **"Could still be luck"** | You need more questions to be sure |
 
 ## Limits
 
@@ -88,20 +97,6 @@ Your own file needs a `prompt` under `[agent]` and a `[[tool]]` for each thing t
 - The spellings were counted in real posts and shop reviews. The typing mistakes, `booking` and `appointment` are our guess.
 - With `--model`, only the model's first step counts.
 
-## Where the spellings come from
+## More
 
-We counted words in 77,170 real posts. Shagred has only the words and counts, never a post.
-
-| Collection | Authors | Licence |
-|---|---|---|
-| [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) | Fahim et al. | MIT |
-| [BnSentMix](https://huggingface.co/datasets/aplycaebous/BnSentMix) | Alam et al. | MIT |
-| [EComReviews-BD](https://data.mendeley.com/datasets/77dpfy4h9p/1) | Haque et al. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Bangla and Banglish E-Commerce Reviews](https://data.mendeley.com/datasets/n4n5y34p3s/1) | Shakil and Talukder | CC BY 4.0 |
-| [Multilabel Sentiment and Emotion Dataset](https://data.mendeley.com/datasets/rzjfg7t9kf/1) | Rashid et al. | CC BY 4.0 |
-
-## Work on Shagred
-
-```bash
-PYTHONPATH=src python3 -m unittest discover -s tests
-```
+[Where the spellings come from](../CREDITS.md) · [How to help](../CONTRIBUTING.md)

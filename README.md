@@ -48,12 +48,15 @@ You get a score for each way of typing, and a list of every question your AI mis
 > [!WARNING]
 > Shagred sends real questions such as "cancel my order". Use a test copy of your AI.
 
-## Help
+## More
 
-Shagred is new and only knows Banglish for now. The best help is **how you really type**: [send a spelling](https://github.com/sohan-es/shagred/issues/new/choose) or read [how to help](CONTRIBUTING.md). Please never add real customers' messages.
+| Page | What is in it |
+|---|---|
+| [Guide](docs/guide.md) | Connect your AI, write questions, read the score |
+| [How to help](CONTRIBUTING.md) | Send a spelling, report a bug, change the code |
+| [Security](SECURITY.md) | Report a security problem privately |
+| [Credits](CREDITS.md) | Where the spellings come from |
 
-Found a security problem? [Report it privately](SECURITY.md).
+Shagred is new and only knows Banglish for now. The best help is **how you really type**.
 
-## License
-
-[MIT](LICENSE). Spellings counted in [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) and [four more collections](CREDITS.md).
+[MIT license](LICENSE)

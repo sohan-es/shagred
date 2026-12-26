@@ -5,7 +5,7 @@ The counts come from real Banglish posts in five open collections. Only words an
   MIT licence:
     BanglaTLit      https://huggingface.co/datasets/aplycaebous/BanglaTLit   each post also in Bangla script
     BnSentMix       https://huggingface.co/datasets/aplycaebous/BnSentMix    Facebook, YouTube and shops
-  CC BY 4.0 licence, reviews from online shops (authors in docs/guide.md):
+  CC BY 4.0 licence, reviews from online shops (authors in CREDITS.md):
     EComReviews-BD  https://data.mendeley.com/datasets/77dpfy4h9p/1
     Bangla and Banglish E-Commerce Reviews      https://data.mendeley.com/datasets/n4n5y34p3s/1
     Multilabel Sentiment and Emotion Dataset    https://data.mendeley.com/datasets/rzjfg7t9kf/1
