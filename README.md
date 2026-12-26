@@ -1,24 +1,17 @@
-<h1>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="Shagred, a Banglish benchmark for LLMs" width="420">
-  </picture>
-</h1>
+<div align="center">
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml)
-[![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE)
-[![Benchmark: 9 AIs, 500 questions](https://img.shields.io/badge/benchmark-9%20AIs%2C%20500%20questions-0a8f7a?style=flat-square&labelColor=052522)](https://sohan-es.github.io/shagred/)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo-light.svg" alt="Shagred, a Banglish benchmark for LLMs" width="360">
+</picture>
 
-**A Banglish benchmark for LLMs, and a tool to test your own AI.**
+**Which AI understands Banglish?**
 
-Your AI understands "Where is my order?". Does it understand `amr oder kothai vai`?
+A benchmark for LLMs, and a tool to test your own AI.<br>Banglish is Bangla typed in English letters, like `amr oder kothai vai`.
 
-Many people write Bangla in English letters (Banglish), with short forms and spelling mistakes. Shagred rewrites your test questions that way, asks your AI, and shows what it got wrong.
+[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml) [![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE)
 
-*Shagred (শাগরেদ) is Bangla for "apprentice". This is your apprentice's exam.*
-
-## Which AI understands Banglish?
+<br>
 
 <a href="https://sohan-es.github.io/shagred/">
   <picture>
@@ -27,9 +20,15 @@ Many people write Bangla in English letters (Banglish), with short forms and spe
   </picture>
 </a>
 
-500 questions, asked in English and in 5 ways of typing Banglish. AI wrote them, and a person checked 30. **[See the real mistakes](https://sohan-es.github.io/shagred/)** or [how we tested](docs/scores.md).
+500 questions, 5 ways of typing Banglish. AI wrote them, and a person checked 30.
 
-## Try it
+**[See the real mistakes](https://sohan-es.github.io/shagred/)** &nbsp;·&nbsp; [How we tested](docs/scores.md)
+
+</div>
+
+<br>
+
+### Try it
 
 You need Python 3.11 or newer. The demo needs no AI and no key.
 
@@ -38,9 +37,9 @@ pip install git+https://github.com/sohan-es/shagred
 shagred demo
 ```
 
-## Test your own AI
+### Test your own AI
 
-Make a test file with `shagred init shagred.toml`, then write your questions and what your AI should do:
+Run `shagred init shagred.toml`, then write your questions and what your AI should do:
 
 ```toml
 [agent]
@@ -57,22 +56,21 @@ expect = { tool = "order_status", args = { order_id = "4512" } }
 shagred run shagred.toml
 ```
 
-You get a score for each way of typing, and a list of every question your AI missed. The [guide](docs/guide.md) shows how to connect your AI.
+You get a score for each way of typing, and every question your AI missed. The [guide](docs/guide.md) shows how to connect your AI.
 
 > [!WARNING]
 > Shagred sends real questions such as "cancel my order". Use a test copy of your AI.
 
-## More
+### Help
 
-| Page | What is in it |
-|---|---|
-| [Guide](docs/guide.md) | Connect your AI, write questions, read the score |
-| [Scores](docs/scores.md) | How 9 AIs did in English and in Banglish |
-| [What changed](CHANGELOG.md) | Every version, and how to update |
-| [How to help](CONTRIBUTING.md) | Send a spelling, report a bug, change the code |
-| [Security](SECURITY.md) | Report a security problem privately |
-| [Credits](CREDITS.md) | Where the spellings come from |
+Shagred is new and only knows Banglish for now. The best help is [how you really type](CONTRIBUTING.md).
 
-Shagred is new and only knows Banglish for now. The best help is **how you really type**.
+<br>
 
-[MIT license](LICENSE)
+<div align="center">
+
+[Guide](docs/guide.md) &nbsp;·&nbsp; [Scores](docs/scores.md) &nbsp;·&nbsp; [What changed](CHANGELOG.md) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Credits](CREDITS.md) &nbsp;·&nbsp; [MIT license](LICENSE)
+
+<sub>Shagred (শাগরেদ) is Bangla for "apprentice". This is your apprentice's exam.</sub>
+
+</div>
