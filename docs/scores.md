@@ -21,6 +21,7 @@ The first two do about as well in Banglish as in English. The other seven do wor
 ## Before you trust this
 
 - **AI wrote the questions.** Claude and GPT wrote them, and four of the AIs here are Claude and GPT. A Bangla speaker checked 30 of the 500.
+- **7 questions are debatable.** Five say "do this, then that", and an AI may fairly do only the first part at first: `water-and-wallet`, `restock-the-stall`, `power-and-paper-receipt`, `credit-then-balance`, `someone-got-in`. Two don't clearly say which day to travel: `first-day-at-work`, `exam-in-jashore`. Without all 7, no score moves by more than about 1 point and the order stays the same.
 - **It is one made-up app.** Your app can give other results, so [test your own](guide.md).
 - **Close scores can be luck.** If two likely ranges overlap, don't call one AI better.
 - **GPT and Claude were asked through Codex and Claude Code**, not their API. The others ran in Ollama.
