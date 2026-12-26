@@ -1,25 +1,22 @@
 # Help Shagred
 
-The best help is **how you really type**. You do not need to write code.
+The best help is **how you really type**. No code needed.
 
-## Send a spelling
-
-[Open an issue](https://github.com/sohan-es/shagred/issues/new/choose) with the word and the ways you type it.
-
-Please never send real customers' messages, names or phone numbers. Write your own example.
-
-## Change the code
+| You have | Do this |
+|---|---|
+| **A spelling** | [Send it](https://github.com/sohan-es/shagred/issues/new?template=spelling.yml) |
+| **A bug** | [Report it](https://github.com/sohan-es/shagred/issues/new?template=bug.yml) |
+| **A big idea** | [Tell us first](https://github.com/sohan-es/shagred/issues/new) |
+| **A security problem** | [Report it privately](SECURITY.md) |
+| **Code** | Run the tests, then open a pull request |
 
 ```bash
-git clone https://github.com/sohan-es/shagred
-cd shagred
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-- **Spellings:** add them to `GUESSED` in [`banglish.py`](src/shagred/banglish.py). Do not edit `spellings.json` by hand, because it is counted from real posts.
-- **Bugs:** add a test that fails without your fix.
-- **Bigger ideas:** open an issue first, so no work is wasted.
+New spellings go in `GUESSED` in [`banglish.py`](src/shagred/banglish.py). A bug fix needs a test.
 
-Then open a pull request. The tests run on it by themselves.
+> [!IMPORTANT]
+> Never send real customers' messages, names or phone numbers.
 
-Your work will be under the [MIT license](LICENSE), like the rest of Shagred. Found a security problem? See [SECURITY.md](SECURITY.md).
+Your work will be under the [MIT license](LICENSE).
