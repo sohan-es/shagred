@@ -20,7 +20,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#071311);--ink:light-dark(#111315,#eef5f3);--soft:light-dark(#56605d,#9db0ab);--line:light-dark(#e3e9e7,#1c302c);--good:light-dark(#0a8f7a,#00a886);--lost:#e8703a;--chat:light-dark(#dcf7f0,#0f332d);--qwen:light-dark(#082dff,#eef5f3);--deep:#052522}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071311);--ink:light-dark(#111315,#eef5f3);--soft:light-dark(#56605d,#9db0ab);--line:light-dark(#e3e9e7,#1c302c);--good:light-dark(#0a8f7a,#00a886);--chat:light-dark(#dcf7f0,#0f332d);--qwen:light-dark(#082dff,#eef5f3);--deep:#052522;--claude:#d97757;--gpt:#10a37f;--mistral:#ffaf00;--gemma:#4285f4;--qwenbar:light-dark(#7a5cff,#8b70ff);--llama:light-dark(#0064e0,#0a6cf0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
@@ -43,13 +43,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 #board li{border-top:1px solid var(--line)}
 .row{width:100%;display:grid;grid-template-columns:26px 190px minmax(0,1fr) 72px 60px 14px;gap:14px;align-items:center;min-height:56px;padding:0}
 .ico{width:24px;height:24px;display:block;fill:currentColor;fill-rule:evenodd}
-.bar{height:8px;border-radius:4px;background:var(--line);display:flex;gap:2px;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:4px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
-.bar i:first-child{background:var(--good)}.bar i+i{background:var(--lost)}
+.bar{height:14px;background:light-dark(#eef0f0,#142420)}
+.bar i{display:block;height:100%;background:var(--c);transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .num{text-align:end;font-variant-numeric:tabular-nums}b.num{font-weight:600}
 .arrow{width:8px;height:8px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;rotate:45deg;transition:rotate .2s}[aria-expanded=true] .arrow{rotate:225deg}
 .head{display:grid;grid-template-columns:1fr 72px 60px 14px;gap:14px;font-size:15px;color:var(--soft);margin-top:26px;align-items:center}
-.key{display:flex;flex-wrap:wrap;gap:4px 18px}.key span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-inline-end:7px}
 .more{padding:2px 0 22px 40px;display:grid;gap:14px}.more p{margin:0}
 .more .chat{display:inline-block;font-size:17px;padding:7px 13px}.more dl{margin:0;display:grid;gap:14px}.more dd{margin:5px 0 0}
 .deep{background:var(--deep);color:#eef5f3;margin-top:clamp(44px,7vw,84px);padding-block:clamp(44px,7vw,84px);--soft:#a5c4bd;--line:#1a4640;--good:#34e0bd;--chat:#e6fff8;--qwen:#eef5f3}
@@ -80,7 +78,7 @@ pre{overflow-x:auto;background:var(--chat);border-radius:12px;padding:16px;font-
 <section>
 <div id="ways" role="group" aria-label="Way of typing"></div>
 <div class="sample" aria-live="polite"><span class="chat" id="sample"></span><span class="quiet" id="note"></span></div>
-<div class="head"><div class="key" id="key"></div><span class="num" id="col">Banglish</span><span class="num">English</span><span></span></div>
+<div class="head"><span></span><span class="num" id="col">Banglish</span><span class="num">English</span><span></span></div>
 <ol id="board"><li>Claude Sonnet 5.6: 99.5% in Banglish, 99.6% in English</li><li>GPT-6.2 Sol: 99.1% in Banglish, 99.2% in English</li><li>Mistral 5 Nano 95B: 93.6% in Banglish, 98.8% in English</li><li>Gemma 4 26B: 93.6% in Banglish, 99.4% in English</li><li>GPT-6 Luna: 92.7% in Banglish, 98.4% in English</li><li>Claude Haiku 5.5: 90.0% in Banglish, 95.6% in English</li><li>Qwen 4 35B: 87.7% in Banglish, 98.0% in English</li><li>gpt-oss 20B: 66.5% in Banglish, 86.4% in English</li><li>Llama 3.1 8B: 38.4% in Banglish, 76.0% in English</li></ol>
 <p class="quiet">Open an AI to see its real mistakes.</p>
 </section>
@@ -110,12 +108,13 @@ shagred demo</code></pre>
 const D=JSON.parse(document.getElementById('data').textContent),$=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const icon=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${D.icons[n.toLowerCase().match(/^[a-z]+/)[0]]}</svg>`;
+const bar=n=>n.toLowerCase().match(/^[a-z]+/)[0].replace('qwen','qwenbar');
 const name=n=>esc(n).replace(/ (\d+B)$/,' <span class="quiet">$1</span>');
 const pct=x=>x.toFixed(1)+'%',cap=s=>s[0].toUpperCase()+s.slice(1);
 const W=['English','All Banglish','Neat','Other spellings','Short','Typing mistakes','Casual'];
 let way=1,open=-1,msg=0;
 $('ways').innerHTML=W.map((w,i)=>`<button data-i="${i}">${w}</button>`).join('');
-$('board').innerHTML=D.ais.map((a,i)=>`<li><button class="row" aria-expanded="false" aria-controls="m${i}" data-i="${i}">${icon(a.n)}<span>${name(a.n)}</span><span class="bar"><i></i><i></i></span><b class="num"></b><span class="num quiet">${pct(a.s[0])}</span><span class="arrow"></span></button>
+$('board').innerHTML=D.ais.map((a,i)=>`<li><button class="row" aria-expanded="false" aria-controls="m${i}" data-i="${i}">${icon(a.n)}<span>${name(a.n)}</span><span class="bar" style="--c:var(--${bar(a.n)})"><i></i></span><b class="num"></b><span class="num quiet">${pct(a.s[0])}</span><span class="arrow"></span></button>
 <div class="more" id="m${i}" hidden><p class="quiet">All Banglish: ${pct(a.s[1])}, likely between ${a.r[0]}% and ${a.r[1]}%. It got these right in English, but not in Banglish:</p><dl>${a.bad.map(b=>`<div><dt><span class="chat">${esc(b[0])}</span></dt><dd>${cap(esc(b[1]))} <span class="quiet">(right: ${esc(b[2])})</span></dd></div>`).join('')}</dl></div></li>`).join('');
 $('msgs').innerHTML=D.msgs.map((m,i)=>`<button data-i="${i}">${esc(m.q)}</button>`).join('');
 const rows=[...$('board').children];
@@ -125,12 +124,11 @@ function draw(){
   const en=way===0,s=D.samples;
   $('sample').textContent=en?s.english:way===1?s.short:s[D.ways[way]];
   $('note').textContent=en?'Clean English, to compare with':way===1?'One of the 5 ways. The bars show the average of all 5':way===2?`Means: ${s.english}`:'The same message, typed another way';
-  $('key').innerHTML=en?'<span style="--c:var(--good)">Right</span>':'<span style="--c:var(--good)">Right</span><span style="--c:var(--lost)">Lost from English</span>';
   $('col').textContent=en?'Score':W[way].length>9?'Score':way===1?'Banglish':W[way];
   const old=rows.map(r=>r.offsetTop);
   D.ais.map((a,i)=>[a.s[way],-i,i]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]).forEach(([v,,i])=>{
-    const r=rows[i],[g,l]=r.querySelectorAll('.bar i'),d=Math.max(0,D.ais[i].s[0]-v);
-    g.style.width=v+'%';l.style.width=d<1?0:d+'%';r.querySelector('b').textContent=pct(v);$('board').append(r)});
+    const r=rows[i];
+    r.querySelector('.bar i').style.width=v+'%';r.querySelector('b').textContent=pct(v);$('board').append(r)});
   if(!matchMedia('(prefers-reduced-motion:reduce)').matches)rows.forEach((r,i)=>{const y=old[i]-r.offsetTop;if(y)r.animate([{transform:`translateY(${y}px)`},{transform:'none'}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'})});
 }
 function talk(){

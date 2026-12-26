@@ -5,16 +5,24 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOOKS = {  # text, quiet text, empty bar, Banglish, lost
-    "light": ("#111315", "#59636E", "#EDF1F0", "#0A8F7A", "#E8703A"),
-    "dark": ("#F0F6FC", "#9198A1", "#1B2229", "#00A886", "#E8703A"),
+LOOKS = {  # text, quiet text, empty bar, line between two AIs
+    "light": ("#111315", "#59636E", "#EEF0F0", "#E3E9E7"),
+    "dark": ("#F0F6FC", "#9198A1", "#1B2229", "#21262D"),
 }
-WIDE, LEFT, RIGHT, TOP, ROW, BAR = 760, 222, 566, 78, 44, 8
+COLORS = {  # one for each family: on a light page, on a dark page
+    "claude": ("#D97757", "#D97757"), "gpt": ("#10A37F", "#10A37F"), "mistral": ("#FFAF00", "#FFAF00"),
+    "gemma": ("#4285F4", "#4285F4"), "qwen": ("#7A5CFF", "#8B70FF"), "llama": ("#0064E0", "#0A6CF0"),
+}
+WIDE, LEFT, RIGHT, TOP, ROW, BAR = 760, 222, 566, 46, 44, 14
+
+
+def family(name: str) -> str:
+    return re.match("[a-z]+", name.lower())[0]
 
 
 def icon(name: str, y: float, look: str) -> str:
     """The logo of the family, such as claude or gpt, 22 wide."""
-    svg = (ROOT / f"tools/icons/{re.match('[a-z]+', name.lower())[0]}.svg").read_text(encoding="utf-8")
+    svg = (ROOT / f"tools/icons/{family(name)}.svg").read_text(encoding="utf-8")
     color = LOOKS[look][0]
     if look == "dark":
         svg = svg.replace("#082dff", color)  # this blue can't be seen on a dark page
@@ -28,29 +36,26 @@ def label(name: str, quiet: str) -> str:
 
 
 def bar(x: float, end: float, y: float, color: str) -> str:
-    return f'<rect x="{x:.1f}" y="{y}" width="{end - x:.1f}" height="{BAR}" rx="{BAR / 2:g}" fill="{color}"/>'
+    return f'<rect x="{x:.1f}" y="{y}" width="{end - x:.1f}" height="{BAR}" fill="{color}"/>'
 
 
 def draw(rows: list[tuple[str, float, float]], look: str) -> str:
-    text, quiet, empty, banglish_color, lost_color = LOOKS[look]
+    text, quiet, empty, line_color = LOOKS[look]
     high = TOP + ROW * len(rows)
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDE} {high}" width="{WIDE}" height="{high}" role="img" '
            'aria-label="Scores of AIs in Banglish and in English" '
            "font-family=\"-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif\" font-size=\"18\">",
-           f'<circle cx="{LEFT + 5}" cy="24" r="5" fill="{banglish_color}"/><text x="{LEFT + 18}" y="30" fill="{quiet}">Banglish</text>',
-           f'<circle cx="{LEFT + 119}" cy="24" r="5" fill="{lost_color}"/><text x="{LEFT + 132}" y="30" fill="{quiet}">Lost from English</text>',
-           f'<text x="656" y="30" text-anchor="end" font-weight="600" fill="{text}">Banglish</text>',
-           f'<text x="{WIDE - 2}" y="30" text-anchor="end" fill="{quiet}">English</text>']
+           f'<text x="656" y="24" text-anchor="end" font-weight="600" fill="{text}">Banglish</text>',
+           f'<text x="{WIDE - 2}" y="24" text-anchor="end" fill="{quiet}">English</text>']
     size = (RIGHT - LEFT) / 100
     for n, (name, english, banglish) in enumerate(rows):
-        y = TOP - 14 + ROW * n
+        y = TOP + (ROW - BAR) / 2 + ROW * n
         line = y + BAR / 2 + 6.5
-        end = LEFT + banglish * size
-        out += [icon(name, y + BAR / 2 - 11, look), f'<text x="34" y="{line}" fill="{text}">{label(name, quiet)}</text>',
-                bar(LEFT, RIGHT, y, empty), bar(LEFT, end, y, banglish_color)]
-        if (english - banglish) * size > BAR:  # else it is too small to see
-            out.append(bar(end + 2, LEFT + english * size, y, lost_color))
-        out += [f'<text x="656" y="{line}" text-anchor="end" font-weight="600" fill="{text}">{banglish:.1f}%</text>',
+        color = COLORS[family(name)][look == "dark"]
+        out += [f'<rect y="{TOP + ROW * n}" width="{WIDE}" height="1" fill="{line_color}"/>',
+                icon(name, y + BAR / 2 - 11, look), f'<text x="34" y="{line}" fill="{text}">{label(name, quiet)}</text>',
+                bar(LEFT, RIGHT, y, empty), bar(LEFT, LEFT + banglish * size, y, color),
+                f'<text x="656" y="{line}" text-anchor="end" font-weight="600" fill="{text}">{banglish:.1f}%</text>',
                 f'<text x="{WIDE - 2}" y="{line}" text-anchor="end" fill="{quiet}">{english:.1f}%</text>']
     return "\n".join(out) + "\n</svg>\n"
 
