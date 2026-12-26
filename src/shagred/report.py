@@ -7,7 +7,7 @@ from dataclasses import asdict
 from html import escape
 from pathlib import Path
 
-from .core import Result, by_case, gap, grouped, scores
+from .core import KINDS, Result, by_case, gap, grouped, scores
 
 LABELS = {
     "english": "English",
@@ -41,11 +41,28 @@ def verdict(results: list[Result]) -> str:
     return f"Banglish did not score lower ({both})." + (" Add more cases to be sure." if g["cases"] < 20 else "")
 
 
+def _again(all_scores: dict) -> bool:
+    """Was each case asked more than once? Then "right every time" says more than the score."""
+    return any(s["asked"] > s["cases"] for style, s in all_scores.items() if style != "all banglish")
+
+
+def mistakes(results: list[Result]) -> dict[str, tuple[int, int]]:
+    """{kind: (wrong English answers, wrong Banglish answers)}, for the kinds that happened."""
+    found = {}
+    for kind, label in KINDS.items():
+        english = [r.style == "english" for r in results if r.kind == kind]
+        if english:
+            found[label] = (sum(english), len(english) - sum(english))
+    return found
+
+
 def table(results: list[Result]) -> str:
-    lines = [f"{'How people type':<32}{'Right':>10}{'Score':>8}{'Likely range':>15}"]
-    for style, s in scores(results).items():
+    every = scores(results)
+    again = _again(every)
+    lines = [f"{'How people type':<32}{'Right':>10}{'Score':>8}{'Likely range':>15}" + (f"{'Right every time':>19}" if again else "")]
+    for style, s in every.items():
         errors = f"   ({s['errors']} not answered)" if s["errors"] else ""
-        lines.append(f"{LABELS[style]:<32}{s['right']:>5}/{s['asked']:<4}{percent(s['score']):>8}{_range(s):>15}{errors}")
+        lines.append(f"{LABELS[style]:<32}{s['right']:>5}/{s['asked']:<4}{percent(s['score']):>8}{_range(s):>15}" + (f"{percent(s['always']):>19}" if again else "") + errors)
     return "\n".join(lines)
 
 
@@ -59,21 +76,45 @@ def _often(g: dict) -> str:
 
 
 def page(results: list[Result], title: str) -> str:
-    rows = ["<tr><th>How people type</th><th></th><th class=n>Score</th><th class=n>Likely range</th><th class=n>Right</th></tr>"]
-    for style, s in scores(results).items():
+    every = scores(results)
+    again = _again(every)
+    rows = ["<tr><th>How people type</th><th></th><th class=n>Score</th><th class=n>Likely range</th><th class=n>Right</th>"
+            + ("<th class=n>Right every time</th>" if again else "") + "</tr>"]
+    for style, s in every.items():
         bar = f'<div class="bar"><i style="width:{100 * (s["score"] or 0):.0f}%"></i></div>'
         rows.append(f"<tr{' class=total' if style == 'all banglish' else ''}><td>{LABELS[style]}</td><td>{bar}</td>"
-                    f"<td class=n>{percent(s['score'])}</td><td class=n>{_range(s)}</td><td class=n>{s['right']} of {s['asked']}</td></tr>")
+                    f"<td class=n>{percent(s['score'])}</td><td class=n>{_range(s)}</td><td class=n>{s['right']} of {s['asked']}</td>"
+                    + (f"<td class=n>{percent(s['always'])}</td>" if again else "") + "</tr>")
     cases = sorted(by_case(results).items(), key=lambda c: (c[1]["all banglish"] is None, c[1]["all banglish"]))
     case_rows = "".join(f"<tr><td>{escape(name)}</td><td class=n>{percent(row.get('english'))}</td>"
                         f"<td class=n>{percent(row['all banglish'])}</td></tr>" for name, row in cases)
     bad = failures(results)
     errors = [r for r in results if r.status == "error"]
+    english = {}
+    for r in results:
+        if r.style == "english" and r.status != "error":
+            english.setdefault(r.case, r)
+
+    def calls(data: dict | list[dict]) -> str:
+        return f"<pre>{escape(json.dumps(data, ensure_ascii=False, indent=2, default=str))}</pre>"
 
     def line(r: Result, often: str = "") -> str:
         about = " · ".join(filter(None, (escape(r.case), LABELS[r.style], often)))
-        return f"<tr><td><b>{escape(r.question)}</b><br><small>{about}</small></td><td>{escape(r.why)}</td></tr>"
+        details = ""
+        if r.status == "fail":
+            details = ("<details><summary>Show tool calls</summary>"
+                       f"<b>Expected calls</b>{calls(r.expected)}<b>Actual calls</b>{calls(r.got)}")
+            example = english.get(r.case)
+            if r.style != "english" and example is not None:
+                mark = "right" if example.status == "pass" else "wrong"
+                details += f"<p><b>English example ({mark})</b><br>{escape(example.question)}</p>{calls(example.got)}"
+            details += "</details>"
+        return f"<tr><td><b>{escape(r.question)}</b><br><small>{about}</small></td><td>{escape(r.why)}{details}</td></tr>"
 
+    wrong = mistakes(results)
+    kinds = ("<h2>Kinds of mistakes</h2><div class=scroll><table><tr><th>The AI...</th><th class=n>English</th><th class=n>Banglish</th></tr>"
+             + "".join(f"<tr><td>{k}</td><td class=n>{e}</td><td class=n>{b}</td></tr>" for k, (e, b) in wrong.items())
+             + "</table></div>") if wrong else ""
     missed = f"<h2>Not understood ({len(bad)})</h2>" + (
         f"<div class=scroll><table><tr><th>Question</th><th>What happened</th></tr>"
         f"{''.join(line(g['result'], _often(g)) for g in bad)}</table></div>" if bad
@@ -94,12 +135,13 @@ td, th {{ text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--li
 .bar i {{ display: block; height: 100%; background: var(--fill); }}
 th.n {{ text-align: right; }} .verdict {{ font-size: 1.15em; font-weight: 600; margin: 24px 0; }}
 .total td {{ font-weight: 600; }} .scroll {{ overflow-x: auto; }}
+details pre {{ white-space: pre-wrap; overflow-wrap: anywhere; }}
 </style></head><body>
 <h1>{escape(title)}</h1><p>Does the AI understand how people really type?</p>
 <p class=verdict>{escape(verdict(results))}</p>
 <div class=scroll><table>{''.join(rows)}</table></div>
 <p><small>Every case counts the same. The likely range is where the score would probably be with many more cases like these: more cases make it narrower.</small></p>
-<h2>Case by case</h2>
+{kinds}<h2>Case by case</h2>
 <div class=scroll><table><tr><th>Case</th><th class=n>English</th><th class=n>Banglish</th></tr>{case_rows}</table></div>
 {missed}{unanswered}
 </body></html>

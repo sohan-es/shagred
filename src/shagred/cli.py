@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 from datetime import date
 from importlib.resources import files
@@ -21,6 +22,9 @@ def _finish(results, out: str, title: str, min_score: int | None, about: dict | 
         print(f"\n{report.verdict(results)}")
     missed = report.failures(results)
     if missed:
+        print("\nThe wrong answers:")
+        for kind, (english, banglish) in report.mistakes(results).items():
+            print(f"  {kind}: {banglish} in Banglish, {english} in English")
         print("\nNot understood, for example:")
         for g in missed[:5]:
             print(f"  {g['result'].question}\n      {g['result'].why}")
@@ -74,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("file")
     p.add_argument("--url", help="your agent's address, instead of the one in the file")
     p.add_argument("--model", metavar="COMPANY/NAME", help="ask an AI model directly instead of your agent. This can cost money")
+    p.add_argument("--per-minute", type=_count, default=0, metavar="N", help="with --model: ask at most N questions a minute, for free keys")
     p.add_argument("--timeout", type=float, default=60, metavar="SECONDS")
     p.add_argument("--workers", type=int, default=4, metavar="N", help="questions asked at the same time (default 4)")
     args = parser.parse_args(argv)
@@ -100,9 +105,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         agent, about = args.url or url, {"seed": args.seed, "date": date.today().isoformat()}
         if args.model:
-            agent = Model(args.model, *load_app(args.file, cases), args.url or "")
+            agent = Model(args.model, *load_app(args.file, cases), args.url or "", per_minute=args.per_minute)
             about["model"] = args.model
-            print(f"Asking {args.model} {len(questions(cases, args.per_style, args.seed, args.repeat))} questions\n")
+            count = len(questions(cases, args.per_style, args.seed, args.repeat))
+            print(f"Asking {args.model} {count} questions" + (f", about {math.ceil(count / args.per_minute)} minutes" if args.per_minute else "")
+                  + "\n", flush=True)
         results = run(agent, cases, args.per_style, args.seed, args.timeout, args.workers, args.repeat)
         if args.model:
             about["tokens"] = agent.tokens

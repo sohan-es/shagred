@@ -19,6 +19,11 @@ COUNTED = json.loads((files("shagred") / "spellings.json").read_text(encoding="u
 GUESSED = """
 booking buking boking
 appointment apointment appoinment
+sare sharhe sarhe saare
+arai aray arhai
+dersho derso deresho
+pach panch pac
+sho shoto
 """
 GUESSED_MAIN = 0.75  # share of the neat spelling: about what common words have in the real posts
 
@@ -45,6 +50,8 @@ ENDS = {"plz": 3290, "vai": 2627, "bro": 1701, "please": 878}
 OTHER_WORDS = frozenset("""
 aar amra tomra tara ora kora kori kari tala taja asa asha thaka deri dari bari gari kaka mama
 kal kalo khala khali chal chad mone mane dam din dine rate raat sob shob bal baal sala shala koran
+jua haar kale kule kota kali kobo kuchu chulo chia boken bokte bokbo rakho vana sate patan patate pai bao bhao
+delhi lunch pain sea seat noun loin car shit pee
 """.split())
 
 # The key next to it, on a phone. Only swaps that still look like the word: a vowel for a vowel, a consonant for a consonant.

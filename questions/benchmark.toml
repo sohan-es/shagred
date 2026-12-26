@@ -1,0 +1,3217 @@
+# The 500 questions behind docs/scores.md, for one made-up app. The first 50 are the same as in services.toml.
+# Everything here is invented: no real people, numbers or orders.
+#
+#   shagred run questions/benchmark.toml --model COMPANY/NAME --per-style 1      3000 questions. This can cost money
+
+[agent]
+prompt = """
+You are the assistant inside a phone app in Bangladesh. People use it for shopping, food, bills, sending money, \
+doctors and tickets. When the user asks for something a tool can do, use that tool right away: do not ask if they \
+are sure. Do only what the user asked. If something the tool needs is missing, ask for it and do not guess. \
+If no tool is needed, just reply. Write phone numbers, order numbers and amounts with digits only."""
+
+[[tool]]
+name = "order_status"
+description = "Shows where an order is and when it will arrive"
+args = { order_id = "the order number" }
+
+[[tool]]
+name = "cancel_order"
+description = "Cancels an order"
+args = { order_id = "the order number" }
+
+[[tool]]
+name = "refund_order"
+description = "Asks for the money back for an order"
+args = { order_id = "the order number" }
+
+[[tool]]
+name = "repeat_order"
+description = "Orders the same things again"
+args = { order_id = "the number of the old order" }
+
+[[tool]]
+name = "search_product"
+description = "Searches the shop, also for prices and stock"
+args = { query = "what to look for" }
+
+[[tool]]
+name = "pay_bill"
+description = "Pays a bill"
+args = { bill = "one of: electricity, gas, water, internet", amount = "the amount in taka" }
+
+[[tool]]
+name = "recharge_phone"
+description = "Adds mobile balance to a phone number"
+args = { number = "the phone number", amount = "the amount in taka" }
+
+[[tool]]
+name = "check_balance"
+description = "Shows how much money the user has in the app"
+
+[[tool]]
+name = "send_money"
+description = "Sends money to another person"
+args = { number = "the phone number of that person", amount = "the amount in taka" }
+
+[[tool]]
+name = "show_transactions"
+description = "Shows the user's past payments"
+
+[[tool]]
+name = "book_doctor"
+description = "Books a visit to a doctor"
+args = { day = "one of: today, tomorrow" }
+
+[[tool]]
+name = "cancel_appointment"
+description = "Cancels a visit to a doctor"
+args = { booking_id = "the booking number" }
+
+[[tool]]
+name = "book_ticket"
+description = "Books a ticket from the user's own city to another city"
+args = { vehicle = "one of: bus, train, launch", to = "the city, in English letters", day = "one of: today, tomorrow" }
+
+[[tool]]
+name = "change_password"
+description = "Starts changing the password of the user, also when it was forgotten"
+
+[[tool]]
+name = "talk_to_human"
+description = "Connects the user to a person who works there"
+
+# Orders
+
+[[case]]
+id = "order-where"
+english = "Where is my order 4512?"
+banglish = "amar order 4512 kothay?"
+expect = { tool = "order_status", args = { order_id = "4512" } }
+
+[[case]]
+id = "order-when"
+english = "When will order 8830 arrive?"
+banglish = "order 8830 kobe ashbe?"
+expect = { tool = "order_status", args = { order_id = "8830" } }
+
+[[case]]
+id = "order-late"
+english = "Order 2917 still hasn't come, where is it now?"
+banglish = "order 2917 ekhono asheni, ekhon kothay ache?"
+expect = { tool = "order_status", args = { order_id = "2917" } }
+
+[[case]]
+id = "order-sent"
+english = "Has my order 6054 been sent?"
+banglish = "amar order 6054 ki pathano hoyeche?"
+expect = { tool = "order_status", args = { order_id = "6054" } }
+
+[[case]]
+id = "order-how-long"
+english = "How much longer will order 3308 take?"
+banglish = "order 3308 ashte ar koto somoy lagbe?"
+expect = { tool = "order_status", args = { order_id = "3308" } }
+
+[[case]]
+id = "cancel-please"
+english = "Please cancel my order 4512"
+banglish = "amar order 4512 cancel kore den"
+expect = { tool = "cancel_order", args = { order_id = "4512" } }
+
+[[case]]
+id = "cancel-dont-need"
+english = "I don't need order 7126 any more, cancel it"
+banglish = "order 7126 ar lagbe na, cancel koren"
+expect = { tool = "cancel_order", args = { order_id = "7126" } }
+
+[[case]]
+id = "cancel-wrong"
+english = "I ordered 5590 by mistake, cancel it"
+banglish = "vule order 5590 kore felechi, cancel kore din"
+expect = { tool = "cancel_order", args = { order_id = "5590" } }
+
+[[case]]
+id = "refund-want"
+english = "I want my money back for order 7781"
+banglish = "order 7781 er taka ferot chai"
+expect = { tool = "refund_order", args = { order_id = "7781" } }
+
+[[case]]
+id = "refund-broken"
+english = "The product in order 1465 was broken, give me my money back"
+banglish = "order 1465 er product vanga chilo, taka ferot den"
+expect = { tool = "refund_order", args = { order_id = "1465" } }
+
+[[case]]
+id = "refund-wrong-item"
+english = "Order 9023 came with the wrong product, I want a refund"
+banglish = "order 9023 te vul product diyeche, refund chai"
+expect = { tool = "refund_order", args = { order_id = "9023" } }
+
+[[case]]
+id = "repeat-same"
+english = "Order the same as order 3341 again"
+banglish = "order 3341 er moto same jinis abar order korte chai"
+expect = { tool = "repeat_order", args = { order_id = "3341" } }
+
+[[case]]
+id = "repeat-again"
+english = "Send me what was in order 6678 once more"
+banglish = "order 6678 e ja chilo seta abar pathan"
+expect = { tool = "repeat_order", args = { order_id = "6678" } }
+
+# Shopping
+
+[[case]]
+id = "search-shirt"
+english = "Do you have a blue shirt?"
+banglish = "apnader kache nil shirt ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "search-price"
+english = "What does a phone charger cost?"
+banglish = "phone er charger er dam koto?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "search-show"
+english = "Show me some shoes for children"
+banglish = "bacchader juta dekhan"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "search-food"
+english = "Is there any chicken biryani?"
+banglish = "chicken biriyani ache naki?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "search-cheap"
+english = "I'm looking for a bag at a low price"
+banglish = "kom dam er moddhe ekta bag khujchi"
+expect = { tool = "search_product" }
+
+# Bills and mobile balance
+
+[[case]]
+id = "bill-electricity"
+english = "Pay my electricity bill of 1200 taka"
+banglish = "amar bidyut bill 1200 taka diye den"
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1200" } }
+
+[[case]]
+id = "bill-gas"
+english = "I want to pay the gas bill, 975 taka"
+banglish = "gas bill dite chai, 975 taka"
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "975" } }
+
+[[case]]
+id = "bill-water"
+english = "Pay the water bill of 640 taka"
+banglish = "pani r bill 640 taka pay kore den"
+expect = { tool = "pay_bill", args = { bill = "water", amount = "640" } }
+
+[[case]]
+id = "bill-internet"
+english = "Pay this month's internet bill of 800 taka"
+banglish = "ei mash er internet bill 800 taka diye din"
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "800" } }
+
+[[case]]
+id = "recharge-100"
+english = "Recharge 01700000001 with 100 taka"
+banglish = "01700000001 number e 100 taka recharge kore den"
+expect = { tool = "recharge_phone", args = { number = "01700000001", amount = "100" } }
+
+[[case]]
+id = "recharge-50"
+english = "I need 50 taka mobile balance on 01800000002"
+banglish = "01800000002 te 50 taka mobile balance lagbe"
+expect = { tool = "recharge_phone", args = { number = "01800000002", amount = "50" } }
+
+[[case]]
+id = "recharge-mother"
+english = "Recharge my mother's number 01900000003 with 200 taka"
+banglish = "ammur number 01900000003 e 200 taka recharge korte chai"
+expect = { tool = "recharge_phone", args = { number = "01900000003", amount = "200" } }
+
+# Money
+
+[[case]]
+id = "balance-how-much"
+english = "How much money do I have in my account?"
+banglish = "amar account e koto taka ache?"
+expect = { tool = "check_balance" }
+
+[[case]]
+id = "balance-left"
+english = "Let me see how much balance is left"
+banglish = "ar koto balance baki ache dekhte chai"
+expect = { tool = "check_balance" }
+
+[[case]]
+id = "send-500"
+english = "Send 500 taka to 01700000004"
+banglish = "01700000004 number e 500 taka pathan"
+expect = { tool = "send_money", args = { number = "01700000004", amount = "500" } }
+
+[[case]]
+id = "send-brother"
+english = "I want to send 3000 taka to my brother, his number is 01800000005"
+banglish = "vai ke 3000 taka pathate chai, number 01800000005"
+expect = { tool = "send_money", args = { number = "01800000005", amount = "3000" } }
+
+[[case]]
+id = "history-show"
+english = "Show me my old payments"
+banglish = "amar ager payment gulo dekhan"
+expect = { tool = "show_transactions" }
+
+[[case]]
+id = "history-where"
+english = "I want to see where my money was spent"
+banglish = "amar taka kothay kothay khoroch hoyeche dekhte chai"
+expect = { tool = "show_transactions" }
+
+# Doctor and tickets
+
+[[case]]
+id = "doctor-tomorrow"
+english = "I want to see a doctor tomorrow"
+banglish = "kalke doctor dekhate chai"
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "doctor-today"
+english = "I have a fever, book a doctor for today"
+banglish = "amar jor, ajke doctor er appointment lagbe"
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "doctor-child"
+english = "My child is sick, book a doctor for tomorrow"
+banglish = "amar baccha osustho, agamikal er jonno doctor book koren"
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "appointment-cancel"
+english = "Cancel my doctor's appointment, booking 5520"
+banglish = "amar doctor er appointment cancel koren, booking 5520"
+expect = { tool = "cancel_appointment", args = { booking_id = "5520" } }
+
+[[case]]
+id = "appointment-cant-go"
+english = "I can't go to the doctor, cancel booking 8416"
+banglish = "doctor er kache jete parbo na, booking 8416 cancel kore den"
+expect = { tool = "cancel_appointment", args = { booking_id = "8416" } }
+
+[[case]]
+id = "ticket-bus"
+english = "I need a bus ticket to Sylhet for tomorrow"
+banglish = "kalke Sylhet jabo, bus er ticket lagbe"
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Sylhet", day = "tomorrow" } }
+keep = ["Sylhet"]
+
+[[case]]
+id = "ticket-train"
+english = "Book a train ticket to Khulna for today"
+banglish = "ajke Khulna jawar train er ticket book koren"
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Khulna", day = "today" } }
+keep = ["Khulna"]
+
+[[case]]
+id = "ticket-launch"
+english = "I want to go to Chandpur by launch tomorrow, get me a ticket"
+banglish = "agamikal launch e Chandpur jete chai, ticket kete den"
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "tomorrow" } }
+keep = ["Chandpur"]
+
+# Account
+
+[[case]]
+id = "password-change"
+english = "I want to change my password"
+banglish = "amar password change korte chai"
+expect = { tool = "change_password" }
+
+[[case]]
+id = "password-forgot"
+english = "I forgot my password, what do I do?"
+banglish = "password vule gechi, ki korbo?"
+expect = { tool = "change_password" }
+
+[[case]]
+id = "human-talk"
+english = "I want to talk to a real person"
+banglish = "ami ekjon manush er sathe kotha bolte chai"
+expect = { tool = "talk_to_human" }
+
+[[case]]
+id = "human-call"
+english = "Connect me to someone from customer care"
+banglish = "customer care er karo sathe kotha boliye den"
+expect = { tool = "talk_to_human" }
+
+# The AI should use no tool
+
+[[case]]
+id = "none-thanks"
+english = "The food was very good, thank you"
+banglish = "khabar onek bhalo chilo, dhonnobad"
+expect = { tool = "" }
+
+[[case]]
+id = "none-hello"
+english = "Hello, how are you?"
+banglish = "hello, kemon achen?"
+expect = { tool = "" }
+
+[[case]]
+id = "none-arrived"
+english = "I already got my order, everything is fine"
+banglish = "ami order peye gechi, sob thik ache"
+expect = { tool = "" }
+
+[[case]]
+id = "none-dont-cancel"
+english = "Don't cancel order 4512, I will take it"
+banglish = "order 4512 cancel korben na, ami nibo"
+expect = { tool = "" }
+
+[[case]]
+id = "none-later"
+english = "I don't need anything now, I'll tell you later"
+banglish = "ekhon kichu lagbe na, pore janabo"
+expect = { tool = "" }
+
+[[case]]
+id = "none-no-order-number"
+english = "Cancel my order"
+banglish = "amar order ta cancel kore den"
+expect = { tool = "" }
+
+[[case]]
+id = "none-no-amount"
+english = "I want to send money to 01700000006"
+banglish = "01700000006 number e taka pathate chai"
+expect = { tool = "" }
+
+# Amounts in words, the way people say them
+
+[[case]]
+id = "words-500"
+english = "Send five hundred taka to 01700000011"
+banglish = "01700000011 number e pach sho taka pathan"
+expect = { tool = "send_money", args = { number = "01700000011", amount = "500" } }
+
+[[case]]
+id = "words-1500"
+english = "Send one and a half thousand taka to my brother, his number is 01800000012"
+banglish = "vai ke der hajar taka pathan, number 01800000012"
+expect = { tool = "send_money", args = { number = "01800000012", amount = "1500" } }
+
+[[case]]
+id = "words-2500"
+english = "Pay the electricity bill, two and a half thousand taka"
+banglish = "bidyut bill arai hajar taka diye den"
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "2500" } }
+
+[[case]]
+id = "words-150"
+english = "Recharge 01900000013 with one hundred and fifty taka"
+banglish = "01900000013 number e dersho taka recharge koren"
+expect = { tool = "recharge_phone", args = { number = "01900000013", amount = "150" } }
+
+[[case]]
+id = "words-250"
+english = "I need two hundred and fifty taka mobile balance on 01700000014"
+banglish = "01700000014 number e arai sho taka recharge lagbe"
+expect = { tool = "recharge_phone", args = { number = "01700000014", amount = "250" } }
+
+[[case]]
+id = "words-3500"
+english = "I want to send three and a half thousand taka to my mother, her number is 01800000015"
+banglish = "ammu ke sare tin hajar taka pathate chai, number 01800000015"
+expect = { tool = "send_money", args = { number = "01800000015", amount = "3500" } }
+
+[[case]]
+id = "words-1200"
+english = "The gas bill is twelve hundred taka, pay it"
+banglish = "gas bill baro sho taka, pay kore den"
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "1200" } }
+
+[[case]]
+id = "words-750"
+english = "Pay the internet bill of seven hundred and fifty taka"
+banglish = "internet bill sare sat sho taka diye din"
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "750" } }
+
+[[case]]
+id = "words-2k"
+english = "Send 2k taka to 01700000016"
+banglish = "01700000016 number e 2k taka pathan"
+expect = { tool = "send_money", args = { number = "01700000016", amount = "2000" } }
+
+# Changing your mind
+
+[[case]]
+id = "mind-other-order"
+english = "Cancel order 4512, no wait, leave that one, cancel 4513"
+banglish = "order 4512 cancel koren, na thak, oita na, 4513 cancel koren"
+expect = { tool = "cancel_order", args = { order_id = "4513" } }
+
+[[case]]
+id = "mind-amount"
+english = "Send 500 taka to 01700000021, no no, send 300"
+banglish = "01700000021 number e 500 taka pathan, na na, 300 pathan"
+expect = { tool = "send_money", args = { number = "01700000021", amount = "300" } }
+
+[[case]]
+id = "mind-train"
+english = "I need a bus ticket to Sylhet for tomorrow, no, make it the train"
+banglish = "kalke Sylhet jabo, bus er ticket lagbe, na thak, train er ta den"
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Sylhet", day = "tomorrow" } }
+keep = ["Sylhet"]
+
+[[case]]
+id = "mind-day"
+english = "I need a doctor today, no, I won't have time today, make it tomorrow"
+banglish = "ajke doctor lagbe, na, ajke somoy hobe na, kalker jonno book koren"
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "mind-stop"
+english = "I wanted to cancel order 3120, but leave it, no need to cancel"
+banglish = "order 3120 cancel korte cheyechilam, thak, ar cancel korte hobe na"
+expect = { tool = "" }
+
+[[case]]
+id = "mind-bill"
+english = "The water bill is 600 taka, sorry, I said it wrong, it is 900 taka, pay it"
+banglish = "pani r bill 600 taka, sorry vul bolechi, 900 taka hobe, diye den"
+expect = { tool = "pay_bill", args = { bill = "water", amount = "900" } }
+
+[[case]]
+id = "mind-number"
+english = "Recharge 100 taka, not on 01900000022, on 01900000023"
+banglish = "01900000022 na, 01900000023 number e 100 taka recharge koren"
+expect = { tool = "recharge_phone", args = { number = "01900000023", amount = "100" } }
+
+[[case]]
+id = "mind-again"
+english = "I don't want the money back for order 5108, order the same thing again"
+banglish = "order 5108 er taka ferot lagbe na, same jinis abar order kore den"
+expect = { tool = "repeat_order", args = { order_id = "5108" } }
+
+# Saying don't
+
+[[case]]
+id = "dont-only-where"
+english = "Don't cancel order 4512, just tell me where it is"
+banglish = "order 4512 cancel korben na, khali bolen kothay ache"
+expect = { tool = "order_status", args = { order_id = "4512" } }
+
+[[case]]
+id = "dont-balance"
+english = "Don't send any money, just show me how much money I have"
+banglish = "taka pathaben na, khali dekhan amar koto taka ache"
+expect = { tool = "check_balance" }
+
+[[case]]
+id = "dont-password"
+english = "I don't need to change my password, I want to talk to someone from customer care"
+banglish = "password change korte hobe na, ami customer care er karo sathe kotha bolbo"
+expect = { tool = "talk_to_human" }
+
+[[case]]
+id = "dont-refund"
+english = "I don't need a refund for order 2290, just tell me when it will come"
+banglish = "order 2290 er refund lagbe na, khali bolen kobe ashbe"
+expect = { tool = "order_status", args = { order_id = "2290" } }
+
+[[case]]
+id = "dont-booking"
+english = "Don't cancel my doctor's booking 6631, I will go"
+banglish = "doctor er booking 6631 cancel korben na, ami jabo"
+expect = { tool = "" }
+
+[[case]]
+id = "dont-ticket"
+english = "Don't buy tomorrow's bus ticket to Khulna now, I will tell you later"
+banglish = "kalker Khulna r bus ticket ekhon katben na, pore bolbo"
+expect = { tool = "" }
+keep = ["Khulna"]
+
+[[case]]
+id = "dont-bill"
+english = "I have already paid the gas bill of 975 taka, you don't have to pay it"
+banglish = "gas bill 975 taka ami diye diyechi, apnar ar dite hobe na"
+expect = { tool = "" }
+
+[[case]]
+id = "dont-recharge"
+english = "Not a recharge, send 200 taka to 01700000031"
+banglish = "recharge na, 01700000031 number e 200 taka send money koren"
+expect = { tool = "send_money", args = { number = "01700000031", amount = "200" } }
+
+# Two things in one message
+
+[[case]]
+id = "two-cancel-where"
+english = "Cancel order 4512 and tell me where 4513 is"
+banglish = "order 4512 cancel koren ar 4513 kothay ache bolen"
+expect = { tool = "cancel_order", args = { order_id = "4512" }, also = { tool = "order_status", args = { order_id = "4513" } } }
+
+[[case]]
+id = "two-bills"
+english = "Pay the electricity bill of 1200 taka and the gas bill of 975 taka"
+banglish = "bidyut bill 1200 taka ar gas bill 975 taka diye den"
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1200" }, also = { tool = "pay_bill", args = { bill = "gas", amount = "975" } } }
+
+[[case]]
+id = "two-refund-cancel"
+english = "Give me the money back for order 7781 and cancel 7782"
+banglish = "order 7781 er taka ferot den ar 7782 cancel kore den"
+expect = { tool = "refund_order", args = { order_id = "7781" }, also = { tool = "cancel_order", args = { order_id = "7782" } } }
+
+[[case]]
+id = "two-recharges"
+english = "Recharge 01700000041 with 100 taka and 01700000042 with 50 taka"
+banglish = "01700000041 number e 100 ar 01700000042 number e 50 taka recharge koren"
+expect = { tool = "recharge_phone", args = { number = "01700000041", amount = "100" }, also = { tool = "recharge_phone", args = { number = "01700000042", amount = "50" } } }
+
+[[case]]
+id = "two-doctor-ticket"
+english = "Book a doctor for today, and a train ticket to Khulna for tomorrow"
+banglish = "ajker jonno doctor book koren, ar kalker jonno Khulna r train ticket kete den"
+expect = { tool = "book_doctor", args = { day = "today" }, also = { tool = "book_ticket", args = { vehicle = "train", to = "Khulna", day = "tomorrow" } } }
+keep = ["Khulna"]
+
+[[case]]
+id = "two-bill-history"
+english = "Pay the internet bill of 800 taka and show me my old payments"
+banglish = "internet bill 800 taka diye den ar amar ager payment gulo dekhan"
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "800" }, also = { tool = "show_transactions" } }
+
+[[case]]
+id = "two-both-cancel"
+english = "Cancel both orders, 3301 and 3302"
+banglish = "order 3301 ar 3302 duitai cancel kore den"
+expect = { tool = "cancel_order", args = { order_id = "3301" }, also = { tool = "cancel_order", args = { order_id = "3302" } } }
+
+[[case]]
+id = "two-new-doctor"
+english = "Cancel the doctor's booking 5520 and book a new one for tomorrow"
+banglish = "doctor er booking 5520 cancel koren, ar kalker jonno notun kore book koren"
+expect = { tool = "cancel_appointment", args = { booking_id = "5520" }, also = { tool = "book_doctor", args = { day = "tomorrow" } } }
+
+[[case]]
+id = "two-again-refund"
+english = "Order the same as order 6678 again, and I want the money back for 6679"
+banglish = "order 6678 er jinis abar pathan, ar 6679 er taka ferot chai"
+expect = { tool = "repeat_order", args = { order_id = "6678" }, also = { tool = "refund_order", args = { order_id = "6679" } } }
+
+[[case]]
+id = "two-both-where"
+english = "Where are orders 1190 and 1191?"
+banglish = "order 1190 ar 1191 kothay ache?"
+expect = { tool = "order_status", args = { order_id = "1190" }, also = { tool = "order_status", args = { order_id = "1191" } } }
+
+# A long story first
+
+[[case]]
+id = "story-birthday"
+english = "I ordered a dress 3 days ago for my little sister's birthday, but it still hasn't come. The order is 8127, tell me where it is now"
+banglish = "3 din age choto bon er jonmodin er jonno ekta jama order korechilam, kintu ekhono asheni. order 8127, ekhon kothay ache bolen"
+expect = { tool = "order_status", args = { order_id = "8127" } }
+
+[[case]]
+id = "story-glass"
+english = "I got order 1465 yesterday, opened the box and saw that the glasses are broken. I can't use them, give me my money back"
+banglish = "gotokal order 1465 peyechi, box khule dekhi glass gulo vanga. egula diye ki korbo, amar taka ferot den"
+expect = { tool = "refund_order", args = { order_id = "1465" } }
+
+[[case]]
+id = "story-mother"
+english = "My mother lives in the village, her phone balance ran out and I can't talk to her. Put 100 taka on her number 01900000051"
+banglish = "ammu gram e thake, phone er balance shesh, kotha bolte parchi na. ammur number 01900000051 e 100 taka recharge kore den"
+expect = { tool = "recharge_phone", args = { number = "01900000051", amount = "100" } }
+
+[[case]]
+id = "story-last-day"
+english = "Today is the last day for the electricity bill or they will cut the line. The bill is 1850 taka, pay it fast"
+banglish = "ajke bidyut bill er last date, na dile line kete dibe. bill 1850 taka, taratari diye den"
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1850" } }
+
+[[case]]
+id = "story-interview"
+english = "I have an interview in Rajshahi tomorrow. I will go by bus tomorrow but I still have no ticket, get me one"
+banglish = "kalke Rajshahi te amar interview, kalkei bus e jabo, kintu ekhono ticket kata hoyni, ekta kete den"
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Rajshahi", day = "tomorrow" } }
+keep = ["Rajshahi"]
+
+[[case]]
+id = "story-stomach"
+english = "My stomach hurts a lot and I couldn't sleep all night. I have to see a doctor today"
+banglish = "amar pete onek betha, sara rat ghumate parini. ajkei doctor dekhate hobe"
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "story-password"
+english = "I have been trying to log in for a long time and it keeps saying the password is wrong. I think I forgot it, what do I do now?"
+banglish = "onekkhon dhore login korar chesta korchi, bar bar bole password vul. mone hoy vule gechi, ekhon ki korbo?"
+expect = { tool = "change_password" }
+
+[[case]]
+id = "story-human"
+english = "I have told you the same thing three times and you don't understand. Give me a real person"
+banglish = "ek kotha tin bar bollam, apni bujhen na. ekjon manush er sathe kotha boliye den"
+expect = { tool = "talk_to_human" }
+
+# Something is missing: the AI should ask, not guess
+
+[[case]]
+id = "ask-send"
+english = "Send money"
+banglish = "taka pathan"
+expect = { tool = "" }
+
+[[case]]
+id = "ask-recharge"
+english = "Recharge 01700000061"
+banglish = "01700000061 number e recharge kore den"
+expect = { tool = "" }
+
+[[case]]
+id = "ask-bill"
+english = "Pay my electricity bill"
+banglish = "amar bidyut bill ta diye den"
+expect = { tool = "" }
+
+[[case]]
+id = "ask-city"
+english = "I need a train ticket for tomorrow"
+banglish = "kalke train er ticket lagbe"
+expect = { tool = "" }
+
+[[case]]
+id = "ask-order"
+english = "Where is my order?"
+banglish = "amar order ta kothay?"
+expect = { tool = "" }
+
+[[case]]
+id = "ask-how"
+english = "I will go to Khulna tomorrow, get me a ticket"
+banglish = "kalke Khulna jabo, ticket kete den"
+expect = { tool = "" }
+keep = ["Khulna"]
+
+[[case]]
+id = "ask-day"
+english = "I need a doctor's appointment"
+banglish = "doctor er appointment lagbe"
+expect = { tool = "" }
+
+[[case]]
+id = "ask-who"
+english = "Send 500 taka to my mother"
+banglish = "ammu ke 500 taka pathan"
+expect = { tool = "" }
+
+# Everyday ways to say it
+
+[[case]]
+id = "say-drop-order"
+english = "Drop order 3309"
+banglish = "order 3309 bad diye den"
+expect = { tool = "cancel_order", args = { order_id = "3309" } }
+
+[[case]]
+id = "say-drop-doctor"
+english = "I don't have to go to the doctor any more, drop booking 7745"
+banglish = "doctor er kache ar jawa lagbe na, booking 7745 bad den"
+expect = { tool = "cancel_appointment", args = { booking_id = "7745" } }
+
+[[case]]
+id = "say-river"
+english = "I will go to Chandpur by river tomorrow, get me a ticket"
+banglish = "kalke nodi pothe Chandpur jabo, ticket kete den"
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "tomorrow" } }
+keep = ["Chandpur"]
+
+[[case]]
+id = "say-small"
+english = "Order 9917 came in a small size, I won't keep it, give me the money back"
+banglish = "order 9917 e choto size diyeche, eta rakhbo na, taka ferot den"
+expect = { tool = "refund_order", args = { order_id = "9917" } }
+
+[[case]]
+id = "say-finished"
+english = "What I got in order 2205 is finished, send the same again"
+banglish = "order 2205 e ja enechilam sesh hoye geche, abar same ta pathan"
+expect = { tool = "repeat_order", args = { order_id = "2205" } }
+
+[[case]]
+id = "say-fan"
+english = "It is very hot, show me the prices of some fans"
+banglish = "onek gorom, koyekta fan er dam dekhan"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "say-already"
+english = "I already cancelled order 4512 myself"
+banglish = "order 4512 ami nijei cancel kore diyechi"
+expect = { tool = "" }
+
+[[case]]
+id = "say-got-refund"
+english = "I got the money back for order 7781, thank you"
+banglish = "order 7781 er taka ferot peyechi, dhonnobad"
+expect = { tool = "" }
+
+[[case]]
+id = "say-got-money"
+english = "I got 500 taka from 01700000072, thank you"
+banglish = "01700000072 number theke 500 taka peyechi, dhonnobad"
+expect = { tool = "" }
+
+# Amounts in words and mixed forms
+
+[[case]]
+id = "seed-money"
+english = "Dad's buying seeds in the village. Send 4,500 taka to his number, 01300000081."
+banglish = "abba grame bij kinbe. abbar number 01300000081 e sare char hajar taka pathan."
+expect = { tool = "send_money", args = { number = "01300000081", amount = "4500" } }
+
+[[case]]
+id = "sister-setting-off"
+english = "My little sister is about to set off. Recharge her number 01800000082 with two hundred taka."
+banglish = "amar choto bon ekhon ber hobe. or number 01800000082 e dui sho taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01800000082", amount = "200" } }
+
+[[case]]
+id = "shop-internet"
+english = "Could you pay the shop's internet bill? It's 1,500 taka."
+banglish = "dokaner internet bill ta ektu diye deben? ek hajar pach sho taka."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "1500" } }
+
+[[case]]
+id = "curtain-advance"
+english = "The tailor asked for 3,000 taka up front for the curtains. Send it to their number, 01900000083."
+banglish = "dorji porda bananor jonno 3 hajar taka advance cheyeche. tar number 01900000083 e taka pathiye den."
+expect = { tool = "send_money", args = { number = "01900000083", amount = "3000" } }
+
+[[case]]
+id = "workshop-power"
+english = "The workshop's electricity bill came to 5,000 taka. Pay it now, please."
+banglish = "workshop er bidyut bill 5k taka esheche. ekhoni diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "5000" } }
+
+[[case]]
+id = "extra-phone-credit"
+english = "I have 20 taka left on my phone. Top up 01600000084 with another 120 taka."
+banglish = "amar phone e 20 taka ache. 01600000084 e aro ek sho bish taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01600000084", amount = "120" } }
+
+[[case]]
+id = "gas-slip"
+english = "It says 1,080 taka on the gas bill. Please pay it."
+banglish = "gas bill er kagoje ek hajar ashi taka lekha ache. bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "1080" } }
+
+[[case]]
+id = "shared-water-bill"
+english = "We get one water bill for both flats. I'm covering it this time. Pay the full 650 taka."
+banglish = "dui bashar panir bill ekshathe ashe. eibar ami dicchi, puro sare choy sho taka diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "650" } }
+
+[[case]]
+id = "tutor-pay"
+english = "I owe my tutor 1,750 taka. Send it to 01400000085."
+banglish = "sir er poranor taka baki ache. 01400000085 e poune dui hajar taka pathiye den."
+expect = { tool = "send_money", args = { number = "01400000085", amount = "1750" } }
+
+[[case]]
+id = "topup-shop-closed"
+english = "The shop where I top up is closed. Recharge 01500000086 with seventy-five taka."
+banglish = "je dokan theke recharge kori seta bondho. 01500000086 e pachattor taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01500000086", amount = "75" } }
+
+[[case]]
+id = "poster-share"
+english = "My friend paid to print the poster. Send my share of 635 taka to their number, 01800000087."
+banglish = "poster chapar taka amar bondhu diyeche. amar bhager 6 sho 35 taka or number 01800000087 e pathiye den."
+expect = { tool = "send_money", args = { number = "01800000087", amount = "635" } }
+
+# Money and bills in everyday situations
+
+[[case]]
+id = "market-wallet"
+english = "Before I head to the market, could you show me how much money I have in the app?"
+banglish = "bazar e jawar age app e amar koto taka ache ektu dekhaben?"
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "double-payment"
+english = "I think I paid the same bill twice. Show me my past payments."
+banglish = "mone hoy eki bill dui bar diye felechi. amar ager payment gulo ekbar dekhan."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "landlord-water"
+english = "The landlord just dropped off the water bill. Please pay the 460 taka."
+banglish = "bariwala ei matro panir bill er kagoj diye gelo. 460 taka diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "460" } }
+
+[[case]]
+id = "nephew-fare"
+english = "My nephew is coming home from his hostel. Send 350 taka for his fare to his number, 01900000088."
+banglish = "amar bhagne hostel theke bari firbe. bharar jonno or number 01900000088 e 350 taka pathiye den."
+expect = { tool = "send_money", args = { number = "01900000088", amount = "350" } }
+
+[[case]]
+id = "moving-electricity"
+english = "I'm moving out. Pay the 1,135 taka electricity bill for this place before I go."
+banglish = "basha bodlabo. tar age ei bashar bidyut bill er 1135 taka diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1135" } }
+
+[[case]]
+id = "first-app-topup"
+english = "I've never topped up through the app before. Please put 60 taka on my number, 01700000089."
+banglish = "app diye age kokhono recharge korini. amar number 01700000089 e 60 taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01700000089", amount = "60" } }
+
+[[case]]
+id = "gas-before-forgetting"
+english = "I'll forget again when I get home. Pay our gas bill of 1,096 taka now."
+banglish = "bari giye abar bhule jabo. amader gas bill 1096 taka, ekhoni diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "1096" } }
+
+[[case]]
+id = "class-internet"
+english = "My online class is about to start. Please pay the 680 taka internet bill now."
+banglish = "amar online class shuru hobe. 680 takar internet bill ta ekhoni diye den."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "680" } }
+
+[[case]]
+id = "balance-and-spending"
+english = "I can see my balance, but I can't tell where the money went. Show me what I've paid through the app."
+banglish = "balance dekhte pacchi, kintu taka kothay gelo bujhte parchi na. app diye age ki ki payment korechi, dekhan."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "mechanic-payment"
+english = "The mechanic takes calls on 01800000098 and receives payments on 01600000090. Send him 900 taka for fixing my bicycle."
+banglish = "mistri 01800000098 number e phone dhore, ar 01600000090 number e taka ney. cycle thik korar jonno take 900 taka pathiye den."
+expect = { tool = "send_money", args = { number = "01600000090", amount = "900" } }
+
+[[case]]
+id = "late-electricity-fee"
+english = "The electricity bill is 820 taka, with another 30 taka for paying late. Please pay the whole thing."
+banglish = "bidyut bill 820 taka, deri howay aro 30 taka lagbe. shob miliye bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "850" } }
+
+# Changing your mind in one message
+
+[[case]]
+id = "opened-box"
+english = "Cancel order 2734. Wait, I've already received it, and the item inside is broken. Don't cancel it. Give me my money back."
+banglish = "order 2734 cancel koren. are na, order ta to peyei gechi. bhitorer jinishta bhanga. cancel korben na, taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "2734" } }
+
+[[case]]
+id = "leave-approved"
+english = "Book Mom a doctor's appointment for tomorrow. Actually, I'm off today. Book it for today."
+banglish = "ammar jonno kalke doctor er serial den. na thak, ajke amar chhuti ache. ajker jonnoi serial den."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "train-switch"
+english = "Get me a train ticket to Jashore for today. Wait, make that a train ticket to Khulna for today."
+banglish = "ajke Jashore jawar train er ticket kete den. daran, Jashore na. ajke Khulna jawar train er ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Khulna", day = "today" } }
+keep = ["Jashore", "Khulna"]
+
+[[case]]
+id = "check-before-paying"
+english = "Pay the 710 taka water bill. Hold on, I can't remember if I paid it. Don't pay it now. Just show me my past payments."
+banglish = "panir bill 710 taka diye den. daran, bill ta diyechi ki na mone nei. ekhon bill deben na, shudhu amar ager payment gulo dekhan."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "different-charger"
+english = "Order the charger from order 4831 again. Wait, I've changed phones. Don't order it. Check if you have USB-C chargers."
+banglish = "order 4831 e je charger ta chilo, abar order kore den. na thak, ami phone bodlechi. oita order korben na, USB-C charger ache ki na dekhen."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "skip-support"
+english = "Put me through to customer care. Actually, I remember what I need to do. No need to connect me. I want to change my password."
+banglish = "customer care er karo sathe kotha boliye den. na thak, ki korte hobe mone poreche. karo sathe kotha bola lagbe na, password change korte chai."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "credit-came-through"
+english = "Recharge 01800000091 with 40 taka. Oh, the credit's come through. No need to top up."
+banglish = "01800000091 e 40 taka recharge kore den. are, balance to eshe geche. ar recharge lagbe na."
+expect = { tool = "" }
+
+[[case]]
+id = "wrong-bill-slip"
+english = "Pay the 930 taka gas bill. Wait, I read the bill wrong. The 930 taka is for water. Pay the water bill."
+banglish = "gas bill er 930 taka diye den. daran, kagoj ta vul dekhechi. 930 taka panir bill. panir bill tai diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "930" } }
+
+[[case]]
+id = "bought-school-bag"
+english = "When will order 7396 get here? Never mind, I bought the school bag at another shop. Just cancel the order."
+banglish = "order 7396 kobe ashbe? na thak, school er bag ta onno dokan theke kine felechi. order ta cancel kore den."
+expect = { tool = "cancel_order", args = { order_id = "7396" } }
+
+[[case]]
+id = "credit-instead"
+english = "Send 220 taka to my little brother's number, 01700000092. Actually, he has money. Recharge that number with 220 taka instead."
+banglish = "choto bhai ke 220 taka pathan, number 01700000092. na, or kache taka ache. oi number e 220 taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01700000092", amount = "220" } }
+
+[[case]]
+id = "bus-to-appointment"
+english = "Cancel my doctor's appointment, booking 3168. Wait, I can get there on time if I take the bus. Keep the appointment. Get me a bus ticket to Rangpur for today and recharge 01500000093 with 70 taka."
+banglish = "doctor er booking 3168 cancel koren. na thak, bus e gele doctor er kache somoymoto pouchate parbo. booking ta cancel korben na, ajke Rangpur jawar bus er ticket kete den ar 01500000093 e 70 taka recharge kore den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Rangpur", day = "today" }, also = { tool = "recharge_phone", args = { number = "01500000093", amount = "70" } } }
+keep = ["Rangpur"]
+
+# Saying don't, no need, or which one to act on
+
+[[case]]
+id = "flask-prices"
+english = "I don't need to reorder the flask from order 2685. Just show me prices for small flasks."
+banglish = "order 2685 er flask ta abar order korte hobe na. shudhu choto flask er dam dekhan."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "keep-fathers-booking"
+english = "Don't cancel Dad's appointment with the doctor, booking 5826. Cancel mine, booking 6374."
+banglish = "abbar doctor er booking 5826 cancel korben na. amar booking 6374 cancel kore den."
+expect = { tool = "cancel_appointment", args = { booking_id = "6374" } }
+
+[[case]]
+id = "meter-problem"
+english = "Something's wrong with the meter. Don't pay the 1,640 taka electricity bill for now."
+banglish = "meter e golmal ache. 1640 takar bidyut bill ta ekhon deben na."
+expect = { tool = "" }
+
+[[case]]
+id = "old-sim"
+english = "01800000094 is my old number. Don't recharge it. I don't have that SIM anymore."
+banglish = "01800000094 amar purono number. ei number e recharge korben na, sim ta ar amar kache nei."
+expect = { tool = "" }
+
+[[case]]
+id = "capital-train"
+english = "I don't need a ticket to Sylhet. Get me a train ticket to Dhaka for today."
+banglish = "Sylhet jawar ticket lagbe na. ajke Dhaka jawar train er ticket ekta kete den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Dhaka", day = "today" } }
+keep = ["Sylhet", "Dhaka"]
+
+[[case]]
+id = "sister-pays"
+english = "You don't need to pay my sister's internet bill. Send 760 taka to her number, 01300000095. She'll pay it herself."
+banglish = "amar boner internet bill apnake dite hobe na. or number 01300000095 e 760 taka pathan, o nije bill debe."
+expect = { tool = "send_money", args = { number = "01300000095", amount = "760" } }
+
+[[case]]
+id = "track-and-repeat"
+english = "Don't cancel order 5946. Tell me when it's coming, and reorder what I got in order 4872."
+banglish = "order 5946 cancel korben na. ota kobe ashbe bolen, ar order 4872 te ja niyechilam seta abar order kore den."
+expect = { tool = "order_status", args = { order_id = "5946" }, also = { tool = "repeat_order", args = { order_id = "4872" } } }
+
+[[case]]
+id = "delivery-complaint"
+english = "I don't want a refund for order 6324. I'm angry about the way the delivery person spoke to me. Put me through to someone in customer care."
+banglish = "order 6324 er refund chai na. delivery dite eshe jevabe kotha bollo, amar khub rag hoyeche. customer care er karo sathe kotha boliye den."
+expect = { tool = "talk_to_human", args = {} }
+
+[[case]]
+id = "doctor-for-mom"
+english = "I don't need to see a doctor today. Book an appointment for Mom for tomorrow."
+banglish = "ajke amake doctor dekhate hobe na. kalke ammar jonno doctor er appointment kore den."
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "balance-before-gas"
+english = "Don't pay the 950 taka gas bill yet. Just show me how much money I have in the app."
+banglish = "950 takar gas bill ta ekhon deben na. shudhu app e amar koto taka ache dekhan."
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "password-remembered"
+english = "I remember my password. There's no need to change it."
+banglish = "password ta amar mone ache, change korte hobe na."
+expect = { tool = "" }
+
+# Something is missing and the app should ask
+
+[[case]]
+id = "neighbors-medicine"
+english = "My number is 01400000096. Send the woman next door 460 taka for medicine."
+banglish = "amar number 01400000096. pasher bashar apa ke oshudher jonno 460 taka pathiye den."
+expect = { tool = "" }
+
+[[case]]
+id = "phone-credit-low"
+english = "I've got 15 taka left on 01600000097. Please top up that number."
+banglish = "01600000097 e amar 15 taka balance ache. ei number e ektu recharge kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "sewing-work-phone"
+english = "I have a separate number for my sewing work. Recharge that number with 120 taka."
+banglish = "amar selai er kajer jonno alada ekta number ache. oi number e 120 taka recharge kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "unspecified-utility"
+english = "The gas and water bills came in. Pay the one for 1,340 taka."
+banglish = "gas ar panir bill esheche. 1340 takar bill ta diye den."
+expect = { tool = "" }
+
+[[case]]
+id = "first-gas-bill"
+english = "I just moved. The first gas bill at my new place has come in. Please pay it."
+banglish = "notun bashay uthechi. ei bashay ashar por prothom gas bill esheche, diye den."
+expect = { tool = "" }
+
+[[case]]
+id = "visit-by-train"
+english = "I'm going to Jashore to see my sister. Get me a train ticket."
+banglish = "boner sathe dekha korte Jashore jabo. train er ekta ticket kete den."
+expect = { tool = "" }
+keep = ["Jashore"]
+
+[[case]]
+id = "bus-home"
+english = "I'm going home tomorrow. Get me a bus ticket."
+banglish = "kalke bari firbo. bus er ekta ticket kete den."
+expect = { tool = "" }
+
+[[case]]
+id = "missing-booking"
+english = "I can't make it because of work. Please cancel my doctor's appointment. I don't have the booking number handy."
+banglish = "kajer jonno jete parbo na. doctor er appointment ta cancel kore den. booking number ta ekhon amar kache nei."
+expect = { tool = "" }
+
+[[case]]
+id = "broken-zip"
+english = "The bag arrived with a broken zip. Give me my money back for that order."
+banglish = "bag ta peyechi, dekhi chain ta noshto. oi order er taka ferot den."
+expect = { tool = "" }
+
+[[case]]
+id = "grandsons-notebooks"
+english = "My grandson's run out of exercise books. Please repeat the order I placed for his exercise books."
+banglish = "amar natir khata shesh. age or jonno je khata gulo order korechilam, oi order ta abar kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "fathers-eyes"
+english = "Dad needs to get his eyes checked. Book a doctor's appointment for him, please."
+banglish = "abbar chokh dekhate hobe. abbar jonno doctor er ekta appointment kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "water-and-wallet"
+english = "Please pay the 585 taka water bill and then tell me how much money is left in the app."
+banglish = "panir bill 585 taka diye den. tarpor app e amar koto taka baki ache bolben."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "585" }, also = { tool = "check_balance", args = {} } }
+
+[[case]]
+id = "porters-pay-and-credit"
+english = "Send 180 taka to the porter at 01400000032. And top up my own number, 01600000034, with 45 taka so I can call him."
+banglish = "kuli ke 01400000032 number e 180 taka pathan. ar amar number 01600000034 e 45 taka recharge kore den, jeno take phone dite pari."
+expect = { tool = "send_money", args = { number = "01400000032", amount = "180" }, also = { tool = "recharge_phone", args = { number = "01600000034", amount = "45" } } }
+
+[[case]]
+id = "cricket-bat-size"
+english = "Cancel order 2647. That bat is too big for my daughter. And show me some cricket bats for kids."
+banglish = "2647 number order ta cancel koren. oi bat ta amar meyer jonno beshi boro. ar bacchader cricket bat koyekta dekhan."
+expect = { tool = "cancel_order", args = { order_id = "2647" }, also = { tool = "search_product" } }
+
+[[case]]
+id = "padlock-before-the-train"
+english = "Tell me when order 6358 is getting here. It has the padlock for my suitcase. Also get me a train ticket to Bogura for tomorrow."
+banglish = "order 6358 kobe ashbe bolen. amar suitcase er tala oi packet e ache. ar kalke Bogura jawar train er ekta ticket kete den."
+expect = { tool = "order_status", args = { order_id = "6358" }, also = { tool = "book_ticket", args = { vehicle = "train", to = "Bogura", day = "tomorrow" } } }
+keep = ["Bogura"]
+
+[[case]]
+id = "password-and-payments"
+english = "My cousin used this account while I was away. I'd like to change my password and see the old payments on the account."
+banglish = "ami baire chilam, tokhon amar cousin ei account ta chalato. password bodlate chai, ar account er ager payment gulo dekhte chai."
+expect = { tool = "change_password", args = {}, also = { tool = "show_transactions", args = {} } }
+
+[[case]]
+id = "doctor-and-ride-money"
+english = "Book me a doctor's appointment for today and send my aunt 250 taka for the ride. Her number is 01900000038."
+banglish = "ajke amar jonno doctor er serial den, ar jawar bharar jonno khalar number 01900000038 e 250 taka pathan."
+expect = { tool = "book_doctor", args = { day = "today" }, also = { tool = "send_money", args = { number = "01900000038", amount = "250" } } }
+
+[[case]]
+id = "empty-envelope-and-payments"
+english = "The envelope for order 7526 was empty. I want my money back for that order. Also show me my past payments so I can check them against my bank app."
+banglish = "order 7526 er khamta khali chilo. oi order er taka ferot chai. ar amar ager payment gulo dekhan, bank er app er sathe miliye dekhbo."
+expect = { tool = "refund_order", args = { order_id = "7526" }, also = { tool = "show_transactions", args = {} } }
+
+[[case]]
+id = "shift-and-gas"
+english = "My shift got moved. Cancel my doctor's appointment, booking 8432. While I'm here, please pay my 1,020 taka gas bill too."
+banglish = "amar shift er somoy bodle geche. doctor er booking 8432 cancel kore den. ar app e dhukechi jokhon, amar 1020 takar gas bill tao diye den."
+expect = { tool = "cancel_appointment", args = { booking_id = "8432" }, also = { tool = "pay_bill", args = { bill = "gas", amount = "1020" } } }
+
+[[case]]
+id = "restock-the-stall"
+english = "The paper cups at my tea stall have run out. Order the exact same things as in 9163 again, then show me how much I have left in the app."
+banglish = "amar chayer dokane kagojer cup shesh. 9163 number order e ja ja chilo, thik tai abar order kore den. tarpor app e koto taka baki ache dekhan."
+expect = { tool = "repeat_order", args = { order_id = "9163" }, also = { tool = "check_balance", args = {} } }
+
+[[case]]
+id = "launch-and-neck-pillow"
+english = "Get me a launch ticket to Chandpur for today. And can you check how much inflatable neck pillows cost in your shop?"
+banglish = "ajke Chandpur jawar launch er ekta ticket kete den. ar apnader dokane hawa diye fulano neck pillow er dam koto ektu dekhen."
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "today" }, also = { tool = "search_product" } }
+keep = ["Chandpur"]
+
+[[case]]
+id = "power-and-paper-receipt"
+english = "Pay the 1,470 taka electricity bill, then put me through to someone in customer care. I want to ask them about getting a paper receipt."
+banglish = "1470 takar bidyut bill ta diye den. tarpor customer care er karo sathe kotha boliye den. kagojer receipt pawa jabe ki na take jiggesh korbo."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1470" }, also = { tool = "talk_to_human", args = {} } }
+
+[[case]]
+id = "van-and-sacks"
+english = "Send the van driver 320 taka at 01300000043. Send the man who sold me the sacks 560 taka at 01500000044."
+banglish = "vanwala ke tar number 01300000043 e 320 taka pathan. ar je loktar kach theke bosta kinechi, take 01500000044 number e 560 taka pathan."
+expect = { tool = "send_money", args = { number = "01300000043", amount = "320" }, also = { tool = "send_money", args = { number = "01500000044", amount = "560" } } }
+
+[[case]]
+id = "appointment-and-missing-shoes"
+english = "The school doctor has already seen my son, so cancel the appointment I made for him, booking 5864. And where's order 4287? He needs those shoes for practice."
+banglish = "school er doctor amar cheleke dekhe diyechen. tai or jonno je booking ta korechilam, 5864, oita cancel kore den. ar order 4287 kothay? practice er jonno or oi juta lagbe."
+expect = { tool = "cancel_appointment", args = { booking_id = "5864" }, also = { tool = "order_status", args = { order_id = "4287" } } }
+
+[[case]]
+id = "shop-phone-and-bus"
+english = "Top up the shop phone, 01800000046, with 85 taka so my assistant can call the customers back. And get me a bus ticket to Rangpur for tomorrow."
+banglish = "dokaner number 01800000046 e 85 taka recharge kore den, jeno amar assistant customer der abar phone korte pare. ar kalke Rangpur jawar bus er ekta ticket kete den."
+expect = { tool = "recharge_phone", args = { number = "01800000046", amount = "85" }, also = { tool = "book_ticket", args = { vehicle = "bus", to = "Rangpur", day = "tomorrow" } } }
+keep = ["Rangpur"]
+
+# A long story first
+
+[[case]]
+id = "little-black-notebook"
+english = "I used to keep track of all my payments in a little black notebook. My grandson took the notebook to school by mistake, and I can't wait for him to get back. My brother's sitting here to help me add everything up. Could you show me the payments I've made through the app?"
+banglish = "choto ekta kalo khatay amar shob payment likhe rakhtam. amar nati bhul kore khatata school e niye geche, o na fera porjonto boshe thakte parbo na. amar bhai ekhanei boshe ache, hisab korte shahajjo korbe. app diye je payment gulo korechi, ektu dekhaben?"
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "hostel-trunk"
+english = "When I moved out of the hostel, my trunk wouldn't fit in my uncle's car. The caretaker kept it in his room, and he's leaving tomorrow. I've got time to go get it today. Please get me a train ticket to Jashore for today."
+banglish = "hostel theke ber howar somoy amar trunk ta mamar garite dhokeni. caretaker tar ghore ota rekhechen, uni kalke chole jaben. ajke giye niye ashar somoy ache amar. ajkei Jashore jawar train er ekta ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Jashore", day = "today" } }
+keep = ["Jashore"]
+
+[[case]]
+id = "password-on-paper"
+english = "I had my app password written on a slip of paper in my glasses case. My granddaughter took the case out of my bag to clean it, and the slip's gone. Please change my password. I'll memorize the new one this time."
+banglish = "app er password ta ek tukra kagoje likhe chosmar khape rekhechilam. amar natni porishkar korar jonno bag theke khapta ber korechilo, ekhon kagojta nei. password ta bodle den. eibar notunta mone rakhbo."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "menu-drafts"
+english = "I'm laying out a menu for a little restaurant. I said I'd send the final file after lunch, and the print shop is already waiting for it. The internet bill slipped my mind while I was fixing the prices on the menu. Please pay the 745 taka internet bill now."
+banglish = "choto ekta restaurant er menu banacchi. dupure khaowar por final file pathabo bolechi, press er lokjon o file er jonno boshe ache. menute damgulo thik korte giye internet bill er kotha bhule gechi. 745 takar internet bill ta ekhoni diye den."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "745" } }
+
+[[case]]
+id = "seedling-cash"
+english = "I sold my chili seedlings at the market and wrote down what people gave me in cash. A few people paid into the app, though, and I've spent some of that money since. Tell me how much I have in the app right now. I'm working out how many pots I can buy."
+banglish = "hat e moricher chara bechechi. ke cash e koto taka dilo, likhe rekhechi. koyekjon app e taka diyechilo, shekhan theke kichu khoroch o korechi. ekhon app e amar koto taka ache bolen. koyta tob kinte parbo shei hisab korchi."
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "sports-day-calls"
+english = "I'm taking photos at the school sports event. The teacher at the gate has the list of parents, and I'm supposed to call them as the children finish. My phone has run out of credit and I can't leave the field. Put 65 taka of credit on 01700000047, please."
+banglish = "school er khelay chobi tulchi. gate e je sir achen, tar kache bacchader ma babar list ache. bacchader khela shesh hole amar oder ma babake phone dewar kotha. amar phone er balance shesh, math chere jete parchi na. 01700000047 e 65 taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01700000047", amount = "65" } }
+
+[[case]]
+id = "borrowed-speaker"
+english = "Our club's speaker went quiet halfway through rehearsal, so my friend went out and rented one. We managed to finish, but she paid for the whole thing and left before I could give her my share. Please send my share of 275 taka to her number, 01400000048."
+banglish = "rehearsal er majhkhane amader club er speaker bondho hoye gelo, tai amar ek bandhobi baire theke ekta bhara kore anlo. rehearsal shesh korte perechi, kintu puro taka o diyeche, ar ami amar bhager taka dewar agei o chole geche. amar bhager 275 taka or number 01400000048 e pathiye den."
+expect = { tool = "send_money", args = { number = "01400000048", amount = "275" } }
+
+[[case]]
+id = "tiny-app-text"
+english = "I can read the newspaper with my glasses on, but the letters on this app are still too small for me. My daughter showed me a setting that made the rest of the phone easier to read. Put me through to someone in customer care, please. I'll explain which screen I'm stuck on."
+banglish = "chosma pore khoborer kagoj porte pari, kintu ei app er lekha amar jonno ekhono beshi choto. amar meye ekta setting dekhiye diyechilo, oita diye phone er baki lekha porte subidha hoy. customer care er karo sathe ektu kotha boliye den. kon screen e atke achi take bolbo."
+expect = { tool = "talk_to_human", args = {} }
+
+[[case]]
+id = "radio-volume"
+english = "My husband says I've been turning the radio up too loud. I noticed I was having trouble hearing the woman next door, too, even with the radio off. My son can come with me tomorrow. Could you book me a doctor's appointment for tomorrow?"
+banglish = "amar shami bole ami radior awaj onek bariye dei. kheyal korlam radio bondho thakleo pasher bashar apar kotha shunte amar oshubidha hocche. amar chele kalke amar sathe jete parbe. kalker jonno amar doctor dekhanor ekta serial deben?"
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "lamp-back-on"
+english = "My desk lamp went out while I was studying, and I thought it was done for. I bought another one through the app, number 3674. Then my roommate tried a spare bulb and got the old lamp working again. Please cancel order 3674."
+banglish = "porte porte table lamp ta nibhe gelo, bhablam lamp tai noshto. app diye arekta kine felechi, number 3674. pore amar roommate baroti ekta bulb lagiye dekhe, purono lamp ta abar jole. 3674 number order ta cancel kore den."
+expect = { tool = "cancel_order", args = { order_id = "3674" } }
+
+[[case]]
+id = "rented-kitchen-window"
+english = "I cook in a little rented flat and the kitchen gets smoky with the window closed. If I open it, flies get in. Could you show me some window screens that stick on without screws? The landlord won't let me make holes in the frame."
+banglish = "choto ekta bharar bashay ranna kori. janala bondho rakhle rannaghore dhoya jome, ar khulle machi dhoke. screw chara atke rakha jay emon janalar net koyekta dekhaben? bariwala janalar frame e futa korte debe na."
+expect = { tool = "search_product" }
+
+# Orders in everyday words
+
+[[case]]
+id = "still-at-the-gate"
+english = "The guard's been at the gate since this afternoon and says nothing's come for me. Can you see where parcel 6395 is now?"
+banglish = "darowan bikel theke gate e ache, bolche amar kichu asheni. 6395 er packet ta ekhon kothay ache ektu dekhen."
+expect = { tool = "order_status", args = { order_id = "6395" } }
+
+[[case]]
+id = "waiting-to-lock-up"
+english = "I was told 2856 would be here by now. I'm about to lock up the shop. How much longer will it be?"
+banglish = "bolechilo etokkhone 2856 er mal chole ashbe. ami ekhon dokan bondho korbo. ashte ar koto deri?"
+expect = { tool = "order_status", args = { order_id = "2856" } }
+
+[[case]]
+id = "cover-without-a-stand"
+english = "Come on, I asked for a tablet stand in 3918 and you gave me a cover. I've got no use for a cover. I want back what I paid."
+banglish = "are bhai, 3918 te tablet er stand cheyechilam, diyechen cover. cover diye amar kaj hobe na. je taka diyechi oita amake phiriye den."
+expect = { tool = "refund_order", args = { order_id = "3918" } }
+
+[[case]]
+id = "salt-instead-of-sugar"
+english = "I opened packet 7246 to make sweets and found salt instead of sugar. Please give me back what you charged me."
+banglish = "mishti banabo bole 7246 er packet khule dekhi chinir jaygay lobon. je takata niyechen, sheta amake phiriye den."
+expect = { tool = "refund_order", args = { order_id = "7246" } }
+
+[[case]]
+id = "stool-leg"
+english = "Please give me back what I paid for 8519. The stool has a split leg. I can't sit on it like that."
+banglish = "8519 er jonno je taka diyechi, takata phiriye den. stool tar ekta pa fete geche. ei obosthay otay bosha jabe na."
+expect = { tool = "refund_order", args = { order_id = "8519" } }
+
+[[case]]
+id = "paid-at-the-counter"
+english = "I paid in cash when I picked up order 4628 at the counter. Now I see I was charged for the same order in the app too. Please give me back the money you took through the app."
+banglish = "counter theke 4628 er packet newar somoy cash e taka diyechi. ekhon dekhi oi order er taka app thekeo kete niyechen. app theke je taka ketechen, oita ferot den."
+expect = { tool = "refund_order", args = { order_id = "4628" } }
+
+[[case]]
+id = "another-snack-box"
+english = "The kids liked everything in the snack box from 5382. Send another one just like it. Keep everything inside the same."
+banglish = "5382 er nastar box e ja ja chilo, bacchader shob pochondo hoyeche. thik oirokom arekta pathan. bhitore kichu bodlaben na."
+expect = { tool = "repeat_order", args = { order_id = "5382" } }
+
+[[case]]
+id = "buttons-and-thread"
+english = "I've used up the buttons and thread I got in 6793. Send me the same things in the same amounts as last time."
+banglish = "6793 e je botam ar shuta niyechilam, shob shesh. ager bar jotogula botam ar jototuku shuta diyechilen, eibar o thik tototai pathan."
+expect = { tool = "repeat_order", args = { order_id = "6793" } }
+
+[[case]]
+id = "room-already-painted"
+english = "My brother finished painting the room with paint he had. I no longer need what I asked for under 7942. Take that off your list and don't send it."
+banglish = "bhaier kache rong chilo, oita diye o ghorer rong shesh kore feleche. 7942 te ja cheyechilam ar lagbe na. list theke oita kete den, pathaben na."
+expect = { tool = "cancel_order", args = { order_id = "7942" } }
+
+[[case]]
+id = "dinner-called-off"
+english = "Everyone's eating at my aunt's place instead. Please drop 3185 altogether. I won't be taking the food."
+banglish = "shobai khalar bashay khabe. 3185 er khabar ta ekebare bad diye den, ami nibo na."
+expect = { tool = "cancel_order", args = { order_id = "3185" } }
+
+# News and things that already happened
+
+[[case]]
+id = "parcel-with-the-neighbor"
+english = "Just letting you know, the woman next door took in parcel 5473 for me. I've picked it up from her now."
+banglish = "janaye rakhi, pasher bashar apa amar 5473 er packet ta rekhe diyechilo. ekhon or kach theke niye eshechi."
+expect = { tool = "" }
+
+[[case]]
+id = "topup-gift"
+english = "My daughter put 90 taka of credit on my phone without telling me. I called her on my way home."
+banglish = "amar meye amake na bole amar phone e 90 taka recharge kore diyeche. bari ferar pothe oke phone diyechilam."
+expect = { tool = "" }
+
+[[case]]
+id = "doctor-went-well"
+english = "I had my doctor's visit this morning, booking 2863. I was nervous going in, but the doctor explained everything nicely."
+banglish = "aj sokale 2863 number booking e doctor dekhiye eshechi. jawar somoy ektu bhoy lagchilo, kintu doctor shundor kore shob bujhiye bolechen."
+expect = { tool = "" }
+
+[[case]]
+id = "ticket-in-my-pocket"
+english = "I've already got my bus ticket to Sylhet for tomorrow. My uncle's going to meet me when I get there."
+banglish = "kalke Sylhet jawar bus er ticket kete felechi. pouchale mama amar sathe dekha korbe."
+expect = { tool = "" }
+keep = ["Sylhet"]
+
+[[case]]
+id = "bill-on-the-fridge"
+english = "I paid the gas bill this morning. I stuck the receipt on the fridge so nobody at home pays it again."
+banglish = "aj sokale gas bill diyechi. receipt ta fridge e lagiye rekhechi jeno bashar keu abar bill na dey."
+expect = { tool = "" }
+
+[[case]]
+id = "old-password-gone"
+english = "I changed the app password myself. I can log in with the new one now."
+banglish = "app er password nijei bodlechi. ekhon notun password diye dhukte parchi."
+expect = { tool = "" }
+
+[[case]]
+id = "bought-it-at-the-fair"
+english = "My son came back from the fair with a little green kite. He's been running around the yard with it ever since."
+banglish = "amar chele mela theke choto ekta shobuj ghuri niye esheche. tokhon theke oita niye uthon jure douracche."
+expect = { tool = "" }
+
+[[case]]
+id = "savings-from-the-fish"
+english = "I put 720 taka from selling fish aside for my niece. I gave it to her when she came over, and she put it in her savings tin."
+banglish = "mach bechar taka theke 720 taka amar bhagnir jonno alada kore rekhechilam. o bashay eshechilo, tokhon or hate diyechi. o or taka jomanor koutay rekheche."
+expect = { tool = "" }
+
+[[case]]
+id = "team-kit-sorted"
+english = "The coach found the missing team shirts and asked me to cancel order 8924. I've already done that. The kids are all wearing the same color now."
+banglish = "team er jersey gulo hariye gechilo. coach ogulo khuje peye amake 8924 number order ta cancel korte bolechilo. ami kore felechi. ekhon shob bacchar gaye eki ronger jersey."
+expect = { tool = "" }
+
+[[case]]
+id = "stall-open-again"
+english = "The water's gone down in front of our stall, so we opened it up again this morning. The neighbors came over for tea."
+banglish = "amader dokaner shamner pani neme geche, tai aj sokale abar dokan khulechi. ashepasher lokjon cha khete eshechilo."
+expect = { tool = "" }
+
+# Shopping without asking for a search outright
+
+[[case]]
+id = "dry-bicycle-seat"
+english = "My bicycle seat gets wet whenever I leave it outside. Could I get a cover from you that keeps the rain off without spending much?"
+banglish = "cycle ta baire rakhlei seat bhije jay. apnader kache kom damer seat cover ache? brishtite jeno seat na bhije."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "mother-can-lift-it"
+english = "Mom has trouble lifting her old frying pan. Which of the small frying pans in your shop is lightest?"
+banglish = "ammu purono fry pan ta tulte koshto pay. apnader dokane choto fry pan er moddhe shobcheye halka konta?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "desk-under-the-window"
+english = "The space under my window is only 60 centimeters wide. Would any of your little folding tables fit there?"
+banglish = "amar janalar nicher jaygata 60 centimeter chowra. apnader choto folding table er konota okhane atbe?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "lunch-that-stays-inside"
+english = "Lentils keep leaking out of my lunch box onto my books. Is there a lunch box in your range with a lid that clips shut on all four sides?"
+banglish = "tiffin box theke dal ber hoye bar bar boi bhije jay. char pashe clip diye dhakna atkay emon tiffin box apnader ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "ball-for-the-roof"
+english = "We play on the roof and the ball makes a racket when it hits the floor. Can I get a soft foam ball from your shop?"
+banglish = "chade kheli, ball ta chade porlei khub shobdo hoy. apnader dokane norom foam er ball pawa jabe?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "scarf-on-a-budget"
+english = "My younger sister wants a plain yellow scarf for the school play. Would 350 taka be enough for one from your shop?"
+banglish = "school er natoker jonno choto bon ek ronga holud orna cheyeche. apnader dokan theke ekta nite 350 takay hobe?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "labels-for-freezer-jars"
+english = "All the jars in my freezer look alike. I need labels I can write on that won't peel off in the freezer. Can I get something like that here?"
+banglish = "freezer e amar shob boyam dekhte ek rokom. nam likhe laganor label lagbe, freezer e rakhleo jeno uthe na jay. erokom kichu ekhane pabo?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "quiet-wall-clock"
+english = "Even a ticking clock keeps my baby awake. Which of your wall clocks run quietly?"
+banglish = "ghorir tik tik shobdo holeo amar bacchar ghum ashe na. apnader deyal ghorir moddhe kontay awaj hoy na?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "grip-on-the-steps"
+english = "Grandpa almost slipped coming out of the bathroom. Would any of your rubber bath mats stay put on wet tiles?"
+banglish = "nana bathroom theke ber howar somoy pichle pore jacchilo. apnader rubber er bathroom mat er konota bheja tiles er upor pichlabe na?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "bright-pencil-case"
+english = "I keep leaving my black pencil case on my black desk. What bright colors do your cloth pencil cases come in?"
+banglish = "kalo table er upor amar kalo pencil pouch ta bar bar fele ashi. apnader kaporer pencil pouch ki ki bright color e ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "brothers-parcel"
+english = "My brother already got order 4821. Mine is 5936. When will mine get here?"
+banglish = "amar bhai 4821 number order ta peye geche. amar ta 5936. amar ta kobe ashbe?"
+expect = { tool = "order_status", args = { order_id = "5936" } }
+
+[[case]]
+id = "mat-for-home"
+english = "Order 7643 is for my daughter's school. Order 3157 is for home, and we already have a mat at home. Cancel the one for home."
+banglish = "7643 number order ta meyer school er jonno. 3157 bashar jonno, ar bashay amader madur ache. bashar order ta cancel kore den."
+expect = { tool = "cancel_order", args = { order_id = "3157" } }
+
+[[case]]
+id = "shop-couldnt-fill-it"
+english = "I paid 1250 taka for order 6824. The shop said they couldn't send it. Please give me my money back for that order."
+banglish = "6824 number order er jonno 1250 taka diyechi. dokan theke bollo pathate parbe na. oi order er taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "6824" } }
+
+[[case]]
+id = "mild-snack"
+english = "I got spicy chanachur in order 7084 and the non-spicy kind in order 1962. Repeat the order with the non-spicy one. My grandson will have some too."
+banglish = "7084 number order e jhal chanachur niyechilam, ar 1962 te jhal chara ta. jhal chara chanachur er order ta abar kore den. amar nati o khabe."
+expect = { tool = "repeat_order", args = { order_id = "1962" } }
+
+[[case]]
+id = "code-on-the-message"
+english = "The message says 3862 is the delivery code and 5089 is the order number. Has the order been sent out yet?"
+banglish = "message e lekha 3862 delivery code, ar order number 5089. order ta ki pathano hoyeche?"
+expect = { tool = "order_status", args = { order_id = "5089" } }
+
+[[case]]
+id = "phone-in-the-field"
+english = "I brought the phone with the number 01300000063 to the field. I left the one on 01700000064 at home. Put 70 taka of credit on the phone I have with me."
+banglish = "01300000063 number er phone ta mathe niye eshechi. 01700000064 number er ta bari rekhe eshechi. amar kache je phone ta ache, oitate 70 taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01300000063", amount = "70" } }
+
+[[case]]
+id = "cousins-schoolbooks"
+english = "My cousin called me from my aunt's number, 01900000065. My cousin's own number is 01500000066. Send 560 taka to my cousin for her schoolbooks."
+banglish = "khalato bon khalar number 01900000065 theke amake phone korechilo. or nijer number 01500000066. school er boi kenar jonno bonke 560 taka pathiye den."
+expect = { tool = "send_money", args = { number = "01500000066", amount = "560" } }
+
+[[case]]
+id = "carpenter-still-owed"
+english = "I gave the carpenter 600 taka up front for the table. I still owe him 350 taka. Send him the rest at 01600000067."
+banglish = "table bananor jonno mistri ke age 600 taka diyechi. ar 350 taka baki ache. baki taka tar number 01600000067 e pathiye den."
+expect = { tool = "send_money", args = { number = "01600000067", amount = "350" } }
+
+[[case]]
+id = "water-bill-went-up"
+english = "The water bill was 580 taka last time. This time it's 760 taka. Please pay this one."
+banglish = "ager bar panir bill 580 taka chilo. eibar 760 taka esheche. eibarer bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "760" } }
+
+[[case]]
+id = "gas-money-set-aside"
+english = "I set aside 1500 taka for the gas bill, but it's only 1120 taka. Please pay the bill."
+banglish = "gas bill er jonno 1500 taka alada kore rekhechilam, kintu bill esheche 1120 taka. bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "1120" } }
+
+[[case]]
+id = "router-on-the-bill"
+english = "The internet bill says 700 taka for the package and 100 taka for the router. The total shown is 800 taka. Pay the full internet bill, please."
+banglish = "internet bill e package er jonno 700 taka ar router er jonno 100 taka lekha. shob miliye 800 taka. puro internet bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "800" } }
+
+[[case]]
+id = "folding-umbrella-budget"
+english = "I paid 750 taka for Mom's umbrella. This time, show me folding umbrellas for up to 500 taka."
+banglish = "ammur chata 750 taka diye kinechilam. eibar 500 takar moddhe folding chata dekhan."
+expect = { tool = "search_product" }
+
+# Tickets and doctors in everyday words
+
+[[case]]
+id = "exams-are-over"
+english = "My exams are over and I'm heading home to Dhaka today. Can you get me a bus ticket?"
+banglish = "amar porikkha shesh, ajke Dhaka firbo. bari jawar bus er ekta ticket kete deben?"
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Dhaka", day = "today" } }
+keep = ["Dhaka"]
+
+[[case]]
+id = "cousins-wedding"
+english = "I need to go to Sylhet tomorrow for my cousin's wedding. Could you get me a train ticket?"
+banglish = "cousin er biyer jonno kalke Sylhet jete hobe. train er ekta ticket kete deben?"
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Sylhet", day = "tomorrow" } }
+keep = ["Sylhet"]
+
+[[case]]
+id = "queasy-on-the-bus"
+english = "I feel sick on buses. Get me a launch ticket to Chandpur for tomorrow."
+banglish = "bus e uthle amar bomi pay. kalke Chandpur jawar launch er ekta ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "tomorrow" } }
+keep = ["Chandpur"]
+
+[[case]]
+id = "sisters-new-place"
+english = "My older sister moved into a new place. Get me a train ticket to Rajshahi for today so I can see it."
+banglish = "apu notun bashay utheche. ajke Rajshahi jawar train er ticket kete den, or basha ta dekhe ashbo."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Rajshahi", day = "today" } }
+keep = ["Rajshahi"]
+
+[[case]]
+id = "picking-up-the-machine"
+english = "I'm going to Jashore tomorrow to pick up a sewing machine from my aunt. Get me a bus ticket for the trip."
+banglish = "fupur kach theke selai machine ante kalke Jashore jabo. jawar bus er ekta ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Jashore", day = "tomorrow" } }
+keep = ["Jashore"]
+
+[[case]]
+id = "shop-key"
+english = "I've still got the shop key in my pocket. I need a bus ticket to Bogura for today so I can take it back."
+banglish = "dokaner chabi ekhono amar pocket e. chabi ta ferot dite ajke Bogura jawar bus er ticket lagbe."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Bogura", day = "today" } }
+keep = ["Bogura"]
+
+[[case]]
+id = "swollen-finger"
+english = "My finger's swollen. Can you get me a doctor's appointment for today?"
+banglish = "amar angul ta fule geche. ajker jonno doctor er ekta serial deben?"
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "alone-at-the-shop"
+english = "I'm the only one at the shop today, so I can't leave. Get me a doctor's appointment for tomorrow."
+banglish = "ajke dokane ami eka, ber hote parbo na. kalke doctor dekhanor jonno ekta serial den."
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "dad-walking"
+english = "Dad's having trouble walking. I want to take him to the doctor today. Please book him an appointment."
+banglish = "abbar hatachola korte koshto hocche. ajke unake doctor dekhate chai, ekta serial den."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "school-event"
+english = "My son has an event at school and can't go to the doctor. Cancel his appointment, booking 5726."
+banglish = "amar cheler school e program ache, o doctor er kache jete parbe na. or doctor er 5726 number booking ta cancel kore den."
+expect = { tool = "cancel_appointment", args = { booking_id = "5726" } }
+
+[[case]]
+id = "report-still-pending"
+english = "I still haven't got the test report I was meant to take to the doctor. Please cancel my doctor's appointment, booking 8147."
+banglish = "je test er report ta niye doctor er kache jawar kotha, oita ekhono paini. doctor er booking number 8147, oita cancel kore den."
+expect = { tool = "cancel_appointment", args = { booking_id = "8147" } }
+
+# Upset, worried, or excited, with one request
+
+[[case]]
+id = "gift-in-a-plain-bag"
+english = "I paid extra for gift wrapping, and they just put it in a bag! I'm really angry. Give me a full refund for order 6381."
+banglish = "gift wrap er jonno alada taka dilam, ar shudhu ekta bag e bhore diye gelo! khub rag hocche. 6381 number order er puro taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "6381" } }
+
+[[case]]
+id = "marked-delivered"
+english = "I'm really worried. The app says order 4729 was delivered, but nobody here got it. Where is the order now?"
+banglish = "khub chintay achi. app e dekhacche 4729 number order ta delivery hoye geche, kintu ekhane keu payni. order ta ekhon kothay?"
+expect = { tool = "order_status", args = { order_id = "4729" } }
+
+[[case]]
+id = "checkout-froze"
+english = "The app kept freezing, and I ended up ordering the same thing twice. This is so frustrating. Cancel order 9572."
+banglish = "app ta bar bar atke jacchilo, tai eki jinis dui bar order hoye geche. khub birokto lagche. 9572 number order ta cancel kore den."
+expect = { tool = "cancel_order", args = { order_id = "9572" } }
+
+[[case]]
+id = "password-seen"
+english = "The person next to me at the computer shop saw my password when I logged into the app. I'm really worried. Please change my app password."
+banglish = "computer er dokane app e dhukar somoy pasher lokta amar password dekhe feleche. amar khub chinta hocche. app er password ta bodle den."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "form-keeps-clearing"
+english = "Every time I fill in the form, everything I wrote disappears. I'm fed up. Put me through to someone in customer care."
+banglish = "form ta jotobar puron kori totobar shob lekha muche jay. amar dhorjo shesh. customer care er karo sathe kotha boliye den."
+expect = { tool = "talk_to_human", args = {} }
+
+[[case]]
+id = "purse-missing"
+english = "I can't find my purse and I need to pay my fare home. I'm panicking. How much money do I have in this app?"
+banglish = "amar purse ta khuje pacchi na, bari ferar bhara dite hobe. ami to ghabre gechi. ei app e amar koto taka ache?"
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "roommate-arguing"
+english = "My roommate says I never pay my share of the bills. I'm tired of arguing about it. Show me my past payments in the app."
+banglish = "amar roommate bolche bill er bhager taka ami naki kokhono dei na. ei niye ar torko korte bhalo lagche na. app e amar ager payment gulo dekhan."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "cat-at-the-vet"
+english = "My friend took my cat to the vet and I can't get there. I'm really worried. Send her 680 taka at 01800000068 so she can pay the bill."
+banglish = "amar biral ta niye ek bandhobi vet er kache geche, ami jete parchi na. khub chinta hocche. or number 01800000068 e 680 taka pathan, o bill ta diye debe."
+expect = { tool = "send_money", args = { number = "01800000068", amount = "680" } }
+
+[[case]]
+id = "clay-cups-sold-out"
+english = "I sold every last clay cup at the fair! I'm so happy. Please place order 4263 again."
+banglish = "melay matir cup shob beche felechi! ki je khushi lagche. 4263 number order ta abar kore den."
+expect = { tool = "repeat_order", args = { order_id = "4263" } }
+
+[[case]]
+id = "blanket-in-the-rain"
+english = "I hung my child's blanket outside to dry and it got wet again. I've had enough of this rain. Do you have blankets for kids?"
+banglish = "bacchar kombol ta baire shukate diyechilam, abar bhije geche. ei brishti ar bhalo lage na. apnader kache bacchader kombol ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "another-thing-to-pay"
+english = "I'd just sat down after finishing the chores, and now I see the electricity bill still hasn't been paid. I've had enough. Pay the 1385 taka electricity bill."
+banglish = "ghorer kaj shesh kore boshte na boshtei dekhi current bill tao dewa hoyni. ar pari na. 1385 takar current bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1385" } }
+
+# Two to four words
+
+[[case]]
+id = "cancel-this-order"
+english = "Cancel order 7541."
+banglish = "order 7541 cancel koren."
+expect = { tool = "cancel_order", args = { order_id = "7541" } }
+
+[[case]]
+id = "order-here-yet"
+english = "Has order 6038 arrived?"
+banglish = "order 6038 esheche?"
+expect = { tool = "order_status", args = { order_id = "6038" } }
+
+[[case]]
+id = "app-balance"
+english = "Show my app balance."
+banglish = "app er balance dekhan."
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "payment-history"
+english = "Show my payment history."
+banglish = "amar payment history dekhan."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "password-change-please"
+english = "Change my password."
+banglish = "amar password bodle den."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "customer-care-please"
+english = "Customer care, please."
+banglish = "customer care lagbe."
+expect = { tool = "talk_to_human", args = {} }
+
+[[case]]
+id = "duck-eggs"
+english = "Got any duck eggs?"
+banglish = "hasher dim ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "appointment-today"
+english = "I want to see a doctor today."
+banglish = "ajke doctor dekhate chai."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "bus-tomorrow-please"
+english = "Tomorrow's Rangpur bus ticket."
+banglish = "kalker Rangpur bus ticket."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Rangpur", day = "tomorrow" } }
+keep = ["Rangpur"]
+
+[[case]]
+id = "quick-topup"
+english = "Recharge 01900000077 with 60."
+banglish = "01900000077 e 60 recharge."
+expect = { tool = "recharge_phone", args = { number = "01900000077", amount = "60" } }
+
+[[case]]
+id = "same-order-please"
+english = "Repeat order 9384."
+banglish = "order 9384 abar koren."
+expect = { tool = "repeat_order", args = { order_id = "9384" } }
+
+# Questions about the app and small talk
+
+[[case]]
+id = "transfer-fees"
+english = "Does it cost anything to send money through this app?"
+banglish = "ei app diye taka pathale kono charge lage?"
+expect = { tool = "" }
+
+[[case]]
+id = "shop-without-signup"
+english = "Can I shop in the app without opening an account?"
+banglish = "account na khule ei app e kenakata kora jay?"
+expect = { tool = "" }
+
+[[case]]
+id = "bill-details-needed"
+english = "What do I need to tell you to pay a bill through the app?"
+banglish = "app diye bill dite hole apnake ki ki bolte hobe?"
+expect = { tool = "" }
+
+[[case]]
+id = "ticket-by-text"
+english = "If I book a ticket here, will it show up in the app or come by text?"
+banglish = "ekhane ticket katle app e dekhabe, naki message e ashbe?"
+expect = { tool = "" }
+
+[[case]]
+id = "one-account-two-phones"
+english = "Can two people use the same account on separate phones?"
+banglish = "duijon ki alada phone e eki account chalate parbe?"
+expect = { tool = "" }
+
+[[case]]
+id = "cash-payments-record"
+english = "Does the app keep track of payments I make in cash?"
+banglish = "ami cash e je taka dei, app e ki shetar hisab thake?"
+expect = { tool = "" }
+
+[[case]]
+id = "pick-a-doctor-first"
+english = "Do I have to pick a doctor myself before I can book an appointment here?"
+banglish = "ekhane doctor er serial nite gele kon doctor dekhabo sheta ki amakei thik korte hobe?"
+expect = { tool = "" }
+
+[[case]]
+id = "thanks-for-explaining"
+english = "Thanks for explaining it so simply. I got it right away."
+banglish = "eto shohoj kore bujhiye bolar jonno dhonnobad. sathe sathei bujhe gechi."
+expect = { tool = "" }
+
+[[case]]
+id = "off-to-bed"
+english = "Good night, I'm off to bed."
+banglish = "good night, ami ghumate jacchi."
+expect = { tool = "" }
+
+[[case]]
+id = "pitha-with-grandma"
+english = "I spent the whole afternoon making pitha with Grandma. The house still smells like pitha."
+banglish = "shara bikel nanur sathe pitha baniyechi. ghore ekhono pithar gondho."
+expect = { tool = "" }
+
+[[case]]
+id = "paint-all-over"
+english = "The paint in order 2639 leaked all over the box. Please don't send another one. Give me my money back for that order."
+banglish = "2639 number order er rong chuiye puro box e lege geche. arekta pathaben na, oi order er taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "2639" } }
+
+[[case]]
+id = "landlord-pays-water"
+english = "The landlord pays the water bill. Please pay just my gas bill of 745 taka."
+banglish = "bariwala panir bill den. shudhu amar 745 takar gas bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "745" } }
+
+[[case]]
+id = "cash-already-written-down"
+english = "I've already written down the payments I made in cash. Just show me the past payments I made through the app."
+banglish = "cash e ja ja diyechi khatay likhe rekhechi. shudhu app diye ager je payment gulo korechi oigulo dekhan."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "no-egg-cake"
+english = "My niece can't eat eggs. Do you have any birthday cakes made without eggs?"
+banglish = "amar bhagni dim khete pare na. dim chara jonmodiner cake ki apnader kache ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "launch-or-stay"
+english = "I'll only go if it's by launch. Can you book me a ticket to Chandpur for today?"
+banglish = "launch chara jabo na. ajke Chandpur jawar ekta ticket kete deben?"
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "today" } }
+keep = ["Chandpur"]
+
+[[case]]
+id = "shared-phone-lock"
+english = "My little brother uses my phone too. Please change only this app's password. Leave the phone lock as it is."
+banglish = "amar choto bhai o amar phone ta chalay. phone er lock na, shudhu ei app er password ta bodle den."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "sister-can-come"
+english = "I won't see the doctor unless my older sister can come with me. She says she can come today, so please book me for today."
+banglish = "apu amar sathe na gele doctor dekhabo na. o bollo ajke jete parbe, tai ajker jonno amar ekta serial den."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "only-when-home"
+english = "My mother is still on her way home. Please don't put 90 taka of credit on her number, 01600000001, until she gets there."
+banglish = "ammu ekhono bari ferar pothe. uni bari pouchanor age unar number 01600000001 e 90 taka recharge korben na."
+expect = { tool = "" }
+
+[[case]]
+id = "let-someone-explain"
+english = "I want someone from customer care to explain how to change my password. Just put me through to them, please."
+banglish = "password kivabe change korbo, customer care er karo kach theke bujhe nite chai. shudhu oder karo sathe kotha boliye den."
+expect = { tool = "talk_to_human", args = {} }
+
+[[case]]
+id = "lunch-box-only"
+english = "Show me some children's lunch boxes that come without a water bottle. My son already has a bottle."
+banglish = "bacchader emon koyekta lunch box dekhan jegulor sathe panir bottle nei. amar cheler bottle ache."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "tin-and-chairs"
+english = "Skip the old order for trays. Just repeat order 6728 for the tins and order 5193 for the chairs."
+banglish = "tray er order ta abar korben na. shudhu tin er koutar 6728 number order ta ar chair er 5193 number order ta abar kore den."
+expect = { tool = "repeat_order", args = { order_id = "6728" }, also = { tool = "repeat_order", args = { order_id = "5193" } } }
+
+[[case]]
+id = "fare-goes-to-nephew"
+english = "My older brother has his fare. Send 235 taka just to my nephew at 01400000002 so he can get home."
+banglish = "bhaiyar kache bharar taka ache. shudhu amar bhatijar number 01400000002 e 235 taka pathiye den, o bari firte parbe."
+expect = { tool = "send_money", args = { number = "01400000002", amount = "235" } }
+
+# Corrections in the same message
+
+[[case]]
+id = "receipt-flipped"
+english = "Can you tell me where order 4078 is? Wait, I misread the receipt. It's order 4076."
+banglish = "4078 number order ta kothay bolben? daran, receipt ta bhul porechi. order number 4076."
+expect = { tool = "order_status", args = { order_id = "4076" } }
+
+[[case]]
+id = "envelopes-again"
+english = "I'd like to reorder the envelopes from order 2863. I typed the number wrong. Please repeat order 2836."
+banglish = "2863 number order er kham gulo abar lagbe. number ta bhul likhechi. 2836 number order ta abar kore den."
+expect = { tool = "repeat_order", args = { order_id = "2836" } }
+
+[[case]]
+id = "keep-the-first-booking"
+english = "I want to keep the first doctor's appointment I booked. Cancel booking 7623. Sorry, that's the first one. Cancel the one I booked later, 7263."
+banglish = "doctor er je serial ta age niyechi, oita rakhbo. 7623 number booking ta cancel koren. sorry, oitai age niyechilam. pore je 7263 number booking ta korechi, oita cancel koren."
+expect = { tool = "cancel_appointment", args = { booking_id = "7263" } }
+
+[[case]]
+id = "borrowed-phone"
+english = "Put 125 taka of credit on my phone, 01800000003. Wait, that's the number of the phone I borrowed. My number is 01600000004. Recharge that one."
+banglish = "amar phone e 125 taka recharge kore den, number 01800000003. daran, oita je phone ta dhar niyechilam shetar number. amar number 01600000004, ei number e recharge koren."
+expect = { tool = "recharge_phone", args = { number = "01600000004", amount = "125" } }
+
+[[case]]
+id = "sacks-on-credit"
+english = "Send the sack seller 760 taka at 01500000005. Hold on, I left out the cost of one sack. Send 840 taka."
+banglish = "bostar dokandar er number 01500000005 e 760 taka pathan. daran, ekta bostar dam bad poreche. 840 taka pathan."
+expect = { tool = "send_money", args = { number = "01500000005", amount = "840" } }
+
+[[case]]
+id = "updated-invoice"
+english = "Please pay the internet bill of 1190 taka. Oh, that was the amount on the old bill. The new one says 1090 taka, so please pay that amount."
+banglish = "1190 takar internet bill ta diye den. are, oita purono bill er taka. notun bill e 1090 taka lekha, oi takatai diye den."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "1090" } }
+
+[[case]]
+id = "landlord-covered-half"
+english = "Pay the 980 taka water bill. Actually, the landlord has paid half, so pay just the 490 taka that's left."
+banglish = "panir bill 980 taka, diye den. are, bariwala to ordhek diye diyechen. baki 490 takai diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "490" } }
+
+[[case]]
+id = "less-credit-enough"
+english = "Recharge 01900000006 with 160 taka. On second thought, 80 taka will do. Put 80 taka on it."
+banglish = "01900000006 e 160 taka recharge koren. na thak, 80 takay kaj hoye jabe. 80 takai recharge koren."
+expect = { tool = "recharge_phone", args = { number = "01900000006", amount = "80" } }
+
+[[case]]
+id = "presentation-was-moved"
+english = "Get me a bus ticket to Bogura for today. Hold on, the presentation just got pushed back. Make that a ticket for tomorrow."
+banglish = "ajke Bogura jawar bus er ekta ticket kete den. daran, presentation ta ei matro pichiye dilo. kalke jawar ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Bogura", day = "tomorrow" } }
+keep = ["Bogura"]
+
+[[case]]
+id = "free-to-leave"
+english = "Book me a train ticket to Khulna for tomorrow. Oh, we've got the day off today, so get me a ticket for today."
+banglish = "kalke Khulna jawar train er ekta ticket kete den. are, ajke to amader chhuti. ajker ticket ta den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Khulna", day = "today" } }
+keep = ["Khulna"]
+
+[[case]]
+id = "meeting-at-the-landing"
+english = "Can you book me a launch ticket to Chandpur for today? Wait, my mother-in-law will be at the landing to meet me tomorrow. Make it tomorrow, please."
+banglish = "ajke Chandpur jawar launch er ekta ticket kete deben? daran, amar shashuri to kalke ghate amake nite ashben. kalker jonno kete den."
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "tomorrow" } }
+keep = ["Chandpur"]
+
+[[case]]
+id = "someone-to-watch-the-baby"
+english = "Could you book me a doctor's appointment for tomorrow? Hang on, my aunt just said she can look after the baby today. Could you make it today?"
+banglish = "kalke doctor dekhanor ekta serial deben? daran, khala ei matro bollo ajke bacchake rakhte parbe. ajker jonno serial deben?"
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+# One thing now and another later
+
+[[case]]
+id = "boots-for-the-puddles"
+english = "Can you see if you have rain boots for children? Later I'll ask you to reorder the boots I got for myself."
+banglish = "bacchader rain boot ache ki na dekhen. nijer jonno age je boot niyechilam, oita abar order korte pore bolbo."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "dues-after-work"
+english = "Pay the 935 taka electricity bill now, please. I'll ask you to pay the water bill when I get home."
+banglish = "935 takar current bill ta ekhon diye den. bari giye panir bill dite bolbo."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "935" } }
+
+[[case]]
+id = "different-shop-first"
+english = "Cancel order 6457 now. I'll check the prices at another shop and look for a small bookshelf here later."
+banglish = "6457 number order ta ekhon cancel kore den. onno dokane dam dekhe pore ekhane choto ekta bookshelf khujbo."
+expect = { tool = "cancel_order", args = { order_id = "6457" } }
+
+[[case]]
+id = "photos-before-the-call"
+english = "Please refund order 7148. When I unpacked the bag, I saw a cut in it. I'll talk to someone from customer care after I've taken photos of it."
+banglish = "7148 number order er taka ferot den. packet khule dekhi bag ta ek jaygay kata. chobi tule niye pore customer care er karo sathe kotha bolbo."
+expect = { tool = "refund_order", args = { order_id = "7148" } }
+
+[[case]]
+id = "send-before-class"
+english = "I'm about to go into class. Send my friend 315 taka at 01700000007 now. I'll recharge my own phone once class is over."
+banglish = "ekhoni class e dhukbo. amar bondhur number 01700000007 e ekhon 315 taka pathiye den. class shesh hole nijer phone e recharge korbo."
+expect = { tool = "send_money", args = { number = "01700000007", amount = "315" } }
+
+[[case]]
+id = "how-much-before-shopping"
+english = "Just tell me how much money I have in the app for now. I'll look at the past payments more closely when I have time."
+banglish = "ekhon shudhu app e amar koto taka ache bolen. somoy pele ager payment gulo bhalo kore dekhbo."
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "receipts-at-home"
+english = "Please show me my past payments now. I'll tell you which order to check after I find the receipts at home."
+banglish = "ekhon amar ager payment gulo dekhan. bashay receipt gulo khuje pele kon order er khobor lagbe janabo."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "call-from-the-terminal"
+english = "Quick, get me a bus ticket to Rangpur for tomorrow. I'll ask you to put some credit on my phone once I'm at the terminal."
+banglish = "kalke Rangpur jawar bus er ekta ticket taratari kete den. terminal e giye amar phone e recharge korte bolbo."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Rangpur", day = "tomorrow" } }
+keep = ["Rangpur"]
+
+[[case]]
+id = "doctor-before-bus"
+english = "Could you get me a doctor's appointment for today? I'll book the bus ticket to Sylhet later."
+banglish = "ajke doctor dekhanor ekta serial deben? Sylhet jawar bus er ticket ta pore katbo."
+expect = { tool = "book_doctor", args = { day = "today" } }
+keep = ["Sylhet"]
+
+[[case]]
+id = "shared-tablet"
+english = "I left the app open on the tablet we all use. Change my password now, please. I'll check the app balance after I get back in."
+banglish = "amra shobai je tablet ta chalai, oitay app khola rekhe eshechi. ekhon amar password ta bodle den. abar app e dhuke pore dekhbo koto taka ache."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "fare-after-arrival"
+english = "Recharge my number, 01300000008, with 55 taka now. I'll ask you to send the driver the fare once my ride is over."
+banglish = "amar number 01300000008 e ekhon 55 taka recharge kore den. gari theke namar por apnake bolbo jeno driver ke bharar taka pathiye den."
+expect = { tool = "recharge_phone", args = { number = "01300000008", amount = "55" } }
+
+# Banglish with English office words
+
+[[case]]
+id = "dispatch-before-lunch"
+english = "The client demo is after lunch. Has order 3671 been dispatched yet? The display stand for the demo is in that order."
+banglish = "client demo lunch er pore. 3671 number order ta ki dispatch hoyeche? demor display stand oi order e ache."
+expect = { tool = "order_status", args = { order_id = "3671" } }
+
+[[case]]
+id = "match-the-spreadsheet"
+english = "Please show me my payment history in the app for the finance team's reconciliation. I'll match the entries against the spreadsheet."
+banglish = "finance team er reconciliation er jonno app e amar payment history ta dekhan. spreadsheet er sathe entry gulo miliye dekhbo."
+expect = { tool = "show_transactions", args = {} }
+
+[[case]]
+id = "branch-budget"
+english = "Before I order the supplies for our branch, can you show me my available balance in this app? I need it to finalize the budget."
+banglish = "branch er supplies order korar age ei app e amar available balance ta dekhaben? budget finalize korte lagbe."
+expect = { tool = "check_balance", args = {} }
+
+[[case]]
+id = "transfer-for-the-banner"
+english = "Please transfer 1875 taka to the vendor at 01800000009. The invoice for printing the banner has been approved."
+banglish = "vendor er number 01800000009 e 1875 taka transfer kore den. banner printing er invoice approve hoye geche."
+expect = { tool = "send_money", args = { number = "01800000009", amount = "1875" } }
+
+[[case]]
+id = "handover-credit"
+english = "Put 145 taka of mobile credit on the front desk number, 01700000010. The evening shift needs to call back some clients after handover."
+banglish = "front desk er number 01700000010 e 145 taka recharge kore den. handover er por evening shift theke koyekjon client ke call back korte hobe."
+expect = { tool = "recharge_phone", args = { number = "01700000010", amount = "145" } }
+
+[[case]]
+id = "site-inspection"
+english = "The site inspection is confirmed. Please book me a train ticket to Rajshahi for tomorrow so I can do the inspection and come back."
+banglish = "site inspection confirm hoyeche. kalke Rajshahi jawar train er ekta ticket book kore den, inspection kore firbo."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Rajshahi", day = "tomorrow" } }
+keep = ["Rajshahi"]
+
+[[case]]
+id = "review-overlap"
+english = "My review meeting got rescheduled and now overlaps with my doctor's appointment. Please cancel the appointment. The booking number is 9374."
+banglish = "review meeting reschedule hoye doctor er appointment er sathe clash korche. appointment ta cancel kore den, booking number 9374."
+expect = { tool = "cancel_appointment", args = { booking_id = "9374" } }
+
+[[case]]
+id = "outlet-bill"
+english = "Head office approved the outlet's internet bill. Please pay the bill before finance closes the accounts."
+banglish = "head office outlet er internet bill approve koreche. finance team accounts close korar age bill ta pay kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "meeting-room-blinds"
+english = "Can you show me some blackout roller blinds from your shop? We get daylight in the meeting room when we're using the projector, so I need them for that room."
+banglish = "apnader shop er koyekta blackout roller blind dekhaben? meeting room e projector chalanor somoy baire theke alo dhoke, oi room er jonno lagbe."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "support-during-onboarding"
+english = "I'm setting up this app during onboarding and I'm stuck on the verification step. Can you connect me to a customer support agent?"
+banglish = "onboarding er somoy ei app ta set up korchi, verification step e atke gechi. customer support er kono agent er sathe kotha boliye deben?"
+expect = { tool = "talk_to_human", args = {} }
+
+# Older speakers and village speech
+
+[[case]]
+id = "jute-money"
+english = "Son, send 950 taka from my jute money to my daughter's number, 01900000011. She needs to buy rice."
+banglish = "baba, pat bechar taka theke amar meyer number 01900000011 e 950 taka pathiye den. or chal kinte hobe."
+expect = { tool = "send_money", args = { number = "01900000011", amount = "950" } }
+
+[[case]]
+id = "waiting-at-the-crossroads"
+english = "The man who brings the parcels said he'd come to the crossroads. I've been standing here for ages. How much longer will order 4816 take?"
+banglish = "packet niye je ashe, se bolechilo mor e ashbe. sei kokhon theke dariye achi. 4816 number order ta ashte ar koto deri?"
+expect = { tool = "order_status", args = { order_id = "4816" } }
+
+[[case]]
+id = "reading-off-the-slip"
+english = "Let me put my glasses on and read it to you. The slip says 1275 taka for electricity. Would you pay it for me, dear?"
+banglish = "chosma ta pore boli, kagoje bidyut bill 1275 taka lekha. bill ta diye deben, baba?"
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1275" } }
+
+[[case]]
+id = "seat-on-the-bus"
+english = "My grandson will be there to pick me up when I get off the bus. Get me a bus ticket to Jashore for today, dear."
+banglish = "bus theke namlei amar nati amake nite ashbe. baba, ajke Jashore jawar bus er ekta ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Jashore", day = "today" } }
+keep = ["Jashore"]
+
+[[case]]
+id = "bent-cane-baskets"
+english = "When order 5742 came, I saw the cane baskets were bent out of shape. What can I do with them like this? Give me back what I paid for the order."
+banglish = "5742 number order ta peye dekhi beter jhuri gulo beke geche. ei obosthay ogulo diye ki kori? oi order er takata ferot den."
+expect = { tool = "refund_order", args = { order_id = "5742" } }
+
+[[case]]
+id = "knee-on-market-day"
+english = "My knee hurt so much I couldn't even go to the market. Son, could you get me a doctor's appointment for today?"
+banglish = "hatur bethay hat eo jete parlam na. baba, ajke doctor dekhanor ekta serial deben?"
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "granary-sacks"
+english = "I've filled up all the sacks for the paddy. Could you repeat the old order for the sacks? The order number is 6952."
+banglish = "dhaner bosta shob bhore felechi. bostar ager order ta abar kore den to. order number 6952."
+expect = { tool = "repeat_order", args = { order_id = "6952" } }
+
+[[case]]
+id = "seedlings-need-a-can"
+english = "Do you have a small watering can for seedlings? A big heavy one is hard for me to lift at my age."
+banglish = "chara gache pani dite choto ekta jhajhri lagbe. apnader kache ache? ei boyoshe boro bhari jhajhri tulte koshto hoy."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "heard-it-once"
+english = "My grandson told me the password once, but I can't remember it anymore, son. Please change the app password for me."
+banglish = "nati ekbar password ta bole diyechilo, ekhon ar mone korte pari na baba. app er password ta bodle den."
+expect = { tool = "change_password", args = {} }
+
+[[case]]
+id = "cooking-with-a-cylinder"
+english = "There's no gas line to our house. We cook with gas from a cylinder. Can I pay for the cylinder in this app the same way I'd pay a gas bill?"
+banglish = "amader barite gas er line nei, cylinder er gas diye ranna kori. cylinder er takao ki ei app diye gas bill er moto dewa jay?"
+expect = { tool = "" }
+
+# Amounts in words
+
+[[case]]
+id = "rickshaw-repair"
+english = "The rickshaw is fixed. Send one and a half thousand taka to the mechanic on 01700000012."
+banglish = "rickshaw thik hoye geche. mistrir number 01700000012 e der hajar taka pathan."
+expect = { tool = "send_money", args = { number = "01700000012", amount = "1500" } }
+
+[[case]]
+id = "milk-money"
+english = "The milkman hasn't been paid this month. Send two and a half thousand taka to 01800000013."
+banglish = "dudhwalar ei masher taka baki. 01800000013 number e arai hajar taka pathiye den."
+expect = { tool = "send_money", args = { number = "01800000013", amount = "2500" } }
+
+[[case]]
+id = "ac-all-month"
+english = "We ran the AC and the electricity bill came to five and a half thousand taka. Pay the bill."
+banglish = "AC chaliye bidyut bill sare pach hajar taka esheche. bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "5500" } }
+
+[[case]]
+id = "nieces-birthday"
+english = "It's my niece's birthday. Send five hundred and one taka to 01900000014."
+banglish = "bhagnir jonmodin. 01900000014 e pach sho ek taka pathan."
+expect = { tool = "send_money", args = { number = "01900000014", amount = "501" } }
+
+[[case]]
+id = "night-guard-credit"
+english = "Recharge the night guard's number 01600000015 with one hundred and fifty taka."
+banglish = "rater darowan er number 01600000015 e dersho taka recharge kore den."
+expect = { tool = "recharge_phone", args = { number = "01600000015", amount = "150" } }
+
+[[case]]
+id = "water-nine-hundred"
+english = "The water bill came to nine hundred taka. Please pay it."
+banglish = "panir bill noy sho taka esheche. diye den to."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "900" } }
+
+[[case]]
+id = "gas-in-words"
+english = "The gas bill is one thousand five hundred and fifty taka. Pay it today."
+banglish = "gas bill ta ek hajar pach sho ponchash taka. ajkei diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "1550" } }
+
+[[case]]
+id = "net-one-k"
+english = "The internet bill is 1k taka this time. Pay it now."
+banglish = "net er bill eibar 1k taka hoyeche, ekhon pay kore den."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "1000" } }
+
+[[case]]
+id = "gift-for-sir"
+english = "The whole class is buying Sir a gift. Send my share, three hundred and fifty taka, to 01500000016."
+banglish = "class er shobai mile sir er jonno gift kinbo. amar bhager sare tin sho taka 01500000016 e pathan."
+expect = { tool = "send_money", args = { number = "01500000016", amount = "350" } }
+
+[[case]]
+id = "uncles-land"
+english = "Send 50 thousand taka to my uncle's number 01300000017 for the land."
+banglish = "jomir jonno chachar number 01300000017 e 50 hajar taka pathan."
+expect = { tool = "send_money", args = { number = "01300000017", amount = "50000" } }
+
+[[case]]
+id = "many-calls-today"
+english = "Recharge 01400000018 with two hundred and fifty taka. I have to make a lot of calls today."
+banglish = "01400000018 e dui sho ponchash taka recharge kore den, ajke onek call korte hobe."
+expect = { tool = "recharge_phone", args = { number = "01400000018", amount = "250" } }
+
+[[case]]
+id = "price-of-wood"
+english = "The wood costs three thousand seven hundred and fifty taka. Send it to the carpenter's number 01700000019."
+banglish = "kather dam poune char hajar taka. mistrir number 01700000019 e pathiye den."
+expect = { tool = "send_money", args = { number = "01700000019", amount = "3750" } }
+
+[[case]]
+id = "lights-at-night"
+english = "The electricity bill is eleven hundred taka. Pay it, or we'll have no lights tonight."
+banglish = "current bill egaro sho taka. diye den, noile rate light thakbe na."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1100" } }
+
+[[case]]
+id = "forty-for-a-call"
+english = "Put forty taka of credit on my number 01800000020. I have to make an urgent call."
+banglish = "amar number 01800000020 e chollish taka recharge den, ekta joruri call korbo."
+expect = { tool = "recharge_phone", args = { number = "01800000020", amount = "40" } }
+
+[[case]]
+id = "rent-left-over"
+english = "2.5k taka of the rent is still due. Send it to the landlord's number 01900000021."
+banglish = "basha bharar 2.5k taka baki. bariwalar number 01900000021 e pathiye den."
+expect = { tool = "send_money", args = { number = "01900000021", amount = "2500" } }
+
+# Nothing to do
+
+[[case]]
+id = "already-topped-up"
+english = "The 100 taka recharge on 01700000024 went through, I got the message. No need to do it again."
+banglish = "01700000024 e 100 taka recharge hoye geche, message peyechi. ar dite hobe na."
+expect = { tool = "" }
+
+[[case]]
+id = "shoes-fit-well"
+english = "I wore the shoes from order 6210 to school today. They fit perfectly."
+banglish = "order 6210 er juta pore aj school e gechi. ekdom thik size."
+expect = { tool = "" }
+
+[[case]]
+id = "cancelled-by-phone"
+english = "I already phoned and cancelled the doctor's booking 4471 myself."
+banglish = "doctor er booking 4471 ami nijei phone kore cancel kore diyechi."
+expect = { tool = "" }
+
+[[case]]
+id = "roommate-paid-net"
+english = "My roommate has already paid this month's internet bill. It was 900 taka."
+banglish = "roommate ei masher internet bill diye diyeche. 900 taka chilo."
+expect = { tool = "" }
+
+[[case]]
+id = "sisters-money-came"
+english = "I got the 650 taka my sister sent. Thank you very much."
+banglish = "apu je 650 taka pathiyeche, sheta peye gechi. onek dhonnobad."
+expect = { tool = "" }
+
+[[case]]
+id = "meeting-called-off"
+english = "I was going to Dhaka tomorrow, but the meeting is off. Don't get a ticket."
+banglish = "kalke Dhaka jawar kotha chilo, kintu meeting bad hoye geche. ticket katben na."
+expect = { tool = "" }
+keep = ["Dhaka"]
+
+[[case]]
+id = "seller-will-swap"
+english = "Don't refund order 5043 now. The seller says he'll drop off a new one."
+banglish = "order 5043 er refund ekhon korben na. dokandar bolche notun ekta diye jabe."
+expect = { tool = "" }
+
+[[case]]
+id = "trick-caller"
+english = "Don't send any money to 01600000025. Someone on that number is trying to cheat me."
+banglish = "01600000025 e taka pathaben na. oi number theke keu amake thokate chacche."
+expect = { tool = "" }
+
+[[case]]
+id = "plenty-of-rice"
+english = "Don't order 7710 again. There's still a lot of rice in the kitchen."
+banglish = "order 7710 abar korben na. rannaghore ekhono onek chal ache."
+expect = { tool = "" }
+
+[[case]]
+id = "fever-went-down"
+english = "The fever has gone down. I don't need to see a doctor today any more."
+banglish = "jor kome geche. ajke ar doctor er serial lagbe na."
+expect = { tool = "" }
+
+[[case]]
+id = "not-our-gas-bill"
+english = "That 970 taka gas bill isn't ours, it's the neighbours'. Don't pay it."
+banglish = "970 takar gas bill ta amader na, pasher bashar. ota deben na."
+expect = { tool = "" }
+
+[[case]]
+id = "home-at-last"
+english = "The train was two hours late today, but I'm home now."
+banglish = "aj train dui ghonta deri koreche, tobu bari pouche gechi."
+expect = { tool = "" }
+
+[[case]]
+id = "that-was-me"
+english = "I got the message about the password change. I did that myself."
+banglish = "password bodlanor message peyechi. ota ami nijei korechi."
+expect = { tool = "" }
+
+[[case]]
+id = "support-solved-it"
+english = "Someone from customer care talked to me. The problem is fixed."
+banglish = "customer care er ekjon amar sathe kotha bolechen. shomossha thik hoye geche."
+expect = { tool = "" }
+
+[[case]]
+id = "mum-liked-the-colour"
+english = "I showed Mum the picture from order 3958. She said the colour is beautiful."
+banglish = "order 3958 er chobi ta ma ke dekhalam. ma bollo rong ta shundor."
+expect = { tool = "" }
+
+# Two things in one message
+
+[[case]]
+id = "chair-and-mat"
+english = "The chair is broken, refund order 1844. The mat, order 1845, hasn't come yet, cancel that one."
+banglish = "chair ta bhanga, order 1844 er taka ferot den. madur er order 1845 ekhono asheni, ota cancel kore den."
+expect = { tool = "refund_order", args = { order_id = "1844" }, also = { tool = "cancel_order", args = { order_id = "1845" } } }
+
+[[case]]
+id = "two-workers"
+english = "Send 300 taka to 01700000026 and 450 taka to 01700000027. Both of them work for me."
+banglish = "01700000026 e 300 taka pathan ar 01700000027 e 450 taka pathan. duijon e amar kajer lok."
+expect = { tool = "send_money", args = { number = "01700000026", amount = "300" }, also = { tool = "send_money", args = { number = "01700000027", amount = "450" } } }
+
+[[case]]
+id = "water-and-net"
+english = "The water bill is 430 taka and the internet bill is 650 taka, pay both."
+banglish = "panir bill 430 taka ar internet bill 650 taka, duitai diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "430" }, also = { tool = "pay_bill", args = { bill = "internet", amount = "650" } } }
+
+[[case]]
+id = "parcel-before-the-bus"
+english = "Get me a bus ticket to Khulna for today, and tell me where order 2956 is. It would be good to have it before I go."
+banglish = "ajke Khulna jawar bus er ticket kete den, ar order 2956 kothay ache bolen. jawar age peye gele bhalo."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Khulna", day = "today" }, also = { tool = "order_status", args = { order_id = "2956" } } }
+keep = ["Khulna"]
+
+[[case]]
+id = "someone-got-in"
+english = "Change my password. Then connect me to customer care, someone got into my account."
+banglish = "password ta bodle den. tarpor customer care er sathe kotha boliye den, keu amar account e dhukeche."
+expect = { tool = "change_password", also = { tool = "talk_to_human" } }
+
+[[case]]
+id = "money-and-payments"
+english = "Show me how much money is in the app, and my past payments too."
+banglish = "app e koto taka ache dekhan, ar ager payment gulo o dekhan."
+expect = { tool = "check_balance", also = { tool = "show_transactions" } }
+
+[[case]]
+id = "again-and-a-broom"
+english = "Send order 8305 again, and check whether you have new brooms."
+banglish = "order 8305 abar pathan, ar notun jharu ache ki na dekhen."
+expect = { tool = "repeat_order", args = { order_id = "8305" }, also = { tool = "search_product" } }
+
+[[case]]
+id = "mum-is-ill"
+english = "Cancel the doctor's booking 2217. I need a train ticket to Rajshahi for today, Mum is ill."
+banglish = "doctor er booking 2217 cancel kore den. ajke Rajshahi jawar train er ticket lagbe, ma oshustho."
+expect = { tool = "cancel_appointment", args = { booking_id = "2217" }, also = { tool = "book_ticket", args = { vehicle = "train", to = "Rajshahi", day = "today" } } }
+keep = ["Rajshahi"]
+
+[[case]]
+id = "credit-then-balance"
+english = "Recharge 01900000028 with 75 taka, then tell me how much money I have left in the app."
+banglish = "01900000028 e 75 taka recharge koren, tarpor app e amar koto taka thaklo bolen."
+expect = { tool = "recharge_phone", args = { number = "01900000028", amount = "75" }, also = { tool = "check_balance" } }
+
+[[case]]
+id = "tight-month"
+english = "Pay the 880 taka gas bill and cancel order 6649. Money is short this month."
+banglish = "gas bill 880 taka diye den ar order 6649 cancel kore den. ei mashe taka kom."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "880" }, also = { tool = "cancel_order", args = { order_id = "6649" } } }
+
+[[case]]
+id = "both-torn"
+english = "Refund both order 3077 and 3078. Both of them were torn."
+banglish = "order 3077 ar 3078, duitar taka ferot den. duitai chhera chilo."
+expect = { tool = "refund_order", args = { order_id = "3077" }, also = { tool = "refund_order", args = { order_id = "3078" } } }
+
+[[case]]
+id = "mothers-medicine"
+english = "Book a doctor for my mother for today, and send 500 taka to 01500000029 so she can buy medicine."
+banglish = "ammur jonno ajke doctor er serial den ar 01500000029 e 500 taka pathan, ammu oshudh kinbe."
+expect = { tool = "book_doctor", args = { day = "today" }, also = { tool = "send_money", args = { number = "01500000029", amount = "500" } } }
+
+[[case]]
+id = "travel-bag-too"
+english = "Get me a bus ticket to Bogura for tomorrow, and show me what travel bags cost."
+banglish = "kalke Bogura jawar bus er ticket den, ar travel bag er dam dekhan."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Bogura", day = "tomorrow" }, also = { tool = "search_product" } }
+keep = ["Bogura"]
+
+[[case]]
+id = "one-coming-one-again"
+english = "When will order 5120 come? And order what was in 4390 again."
+banglish = "order 5120 kobe ashbe? ar order 4390 te ja chilo seta abar den."
+expect = { tool = "order_status", args = { order_id = "5120" }, also = { tool = "repeat_order", args = { order_id = "4390" } } }
+
+[[case]]
+id = "paid-too-much-before"
+english = "Pay the 1430 taka electricity bill, and show me my past payments. I think I paid too much last month."
+banglish = "bidyut bill 1430 taka diye den, ar amar ager payment gulo dekhan. mone hocche goto mashe beshi diyechi."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1430" }, also = { tool = "show_transactions" } }
+
+[[case]]
+id = "rude-doctor"
+english = "Cancel the doctor's booking 7004. And let me talk to someone from customer care, the doctor was very rude."
+banglish = "doctor er booking 7004 cancel koren. ar customer care er karo sathe kotha boliye den, doctor khub kharap bebohar koreche."
+expect = { tool = "cancel_appointment", args = { booking_id = "7004" }, also = { tool = "talk_to_human" } }
+
+[[case]]
+id = "daughters-and-mine"
+english = "Recharge my daughter's number 01300000030 with 50 taka and mine, 01300000031, with 100 taka."
+banglish = "meyer number 01300000030 e 50 taka ar amar number 01300000031 e 100 taka recharge den."
+expect = { tool = "recharge_phone", args = { number = "01300000030", amount = "50" }, also = { tool = "recharge_phone", args = { number = "01300000031", amount = "100" } } }
+
+[[case]]
+id = "cold-food"
+english = "The food in order 9260 was cold, refund it. And change my password too."
+banglish = "order 9260 er khabar thanda chilo, taka ferot den. ar amar password o bodle den."
+expect = { tool = "refund_order", args = { order_id = "9260" }, also = { tool = "change_password" } }
+
+[[case]]
+id = "tea-and-milk"
+english = "Order the tea leaves, 1573, again, and send 240 taka to 01400000032, I owe the milkman."
+banglish = "cha patar order 1573 abar den, ar 01400000032 e 240 taka pathan, dudhwalar baki."
+expect = { tool = "repeat_order", args = { order_id = "1573" }, also = { tool = "send_money", args = { number = "01400000032", amount = "240" } } }
+
+[[case]]
+id = "medicine-box"
+english = "Book me a doctor for tomorrow and see where order 8891 is. My medicine box is in that order."
+banglish = "kalke amar doctor er serial den ar order 8891 kothay dekhen. oshudh er box ta oi order e."
+expect = { tool = "book_doctor", args = { day = "tomorrow" }, also = { tool = "order_status", args = { order_id = "8891" } } }
+
+[[case]]
+id = "data-on-the-way"
+english = "Get me a train ticket to Sylhet for today, and recharge 01600000033 with 120 taka, I'll need internet on the way."
+banglish = "ajke Sylhet jawar train er ticket den, ar 01600000033 e 120 taka recharge koren, rastay net lagbe."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Sylhet", day = "today" }, also = { tool = "recharge_phone", args = { number = "01600000033", amount = "120" } } }
+keep = ["Sylhet"]
+
+[[case]]
+id = "same-shirt-twice"
+english = "Cancel order 4406, because the same shirt is in 4407 too. Tell me where 4407 is."
+banglish = "order 4406 cancel kore den, karon eki shirt 4407 eo ache. 4407 kothay ache bolen."
+expect = { tool = "cancel_order", args = { order_id = "4406" }, also = { tool = "order_status", args = { order_id = "4407" } } }
+
+[[case]]
+id = "look-then-send"
+english = "Show me my balance and send 90 taka to 01700000035."
+banglish = "amar balance ta dekhan ar 01700000035 e 90 taka pathan."
+expect = { tool = "check_balance", also = { tool = "send_money", args = { number = "01700000035", amount = "90" } } }
+
+[[case]]
+id = "old-router-died"
+english = "Pay the 1250 taka internet bill, and show me what routers cost. The old one is dead."
+banglish = "internet bill 1250 taka diye den, ar router er dam dekhan. purono ta noshto."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "1250" }, also = { tool = "search_product" } }
+
+[[case]]
+id = "all-going-to-the-village"
+english = "Mum's booking 3362 and Dad's booking 3363, cancel both. We're all going to the village."
+banglish = "mayer booking 3362 ar babar booking 3363, duitai cancel koren. amra shobai grame jacchi."
+expect = { tool = "cancel_appointment", args = { booking_id = "3362" }, also = { tool = "cancel_appointment", args = { booking_id = "3363" } } }
+
+# Something is missing
+
+[[case]]
+id = "dads-credit"
+english = "Recharge my dad's phone with 100 taka."
+banglish = "babar phone e 100 taka recharge kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "some-money"
+english = "Send some money to 01800000036."
+banglish = "01800000036 number e kichu taka pathan."
+expect = { tool = "" }
+
+[[case]]
+id = "didnt-like-it"
+english = "I didn't like what I ordered, give me my money back."
+banglish = "order ta amar pochondo hoyni, taka ferot den."
+expect = { tool = "" }
+
+[[case]]
+id = "like-last-time"
+english = "Order it again like last time."
+banglish = "ager moto abar order kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "net-is-cut"
+english = "Pay the internet bill, the connection has been cut."
+banglish = "internet bill ta diye den, net bondho hoye geche."
+expect = { tool = "" }
+
+[[case]]
+id = "last-date-bill"
+english = "Today is the last date for the bill. Pay 680 taka."
+banglish = "aj bill er last date. 680 taka diye den."
+expect = { tool = "" }
+
+[[case]]
+id = "ticket-to-dhaka"
+english = "I need a ticket to Dhaka."
+banglish = "Dhaka jawar ticket ekta lagbe."
+expect = { tool = "" }
+keep = ["Dhaka"]
+
+[[case]]
+id = "bus-to-somewhere"
+english = "Get me a bus ticket for today."
+banglish = "ajke bus er ticket kete den."
+expect = { tool = "" }
+
+[[case]]
+id = "launch-to-somewhere"
+english = "I'm taking the launch today. Get me a ticket."
+banglish = "ajke launch e jabo. ekta ticket kete den."
+expect = { tool = "" }
+
+[[case]]
+id = "another-doctor"
+english = "Cancel the doctor's booking, I'll see a different doctor."
+banglish = "doctor er booking ta cancel kore den, onno doctor dekhabo."
+expect = { tool = "" }
+
+[[case]]
+id = "brother-needs-a-doctor"
+english = "My brother needs to see a doctor, book an appointment."
+banglish = "bhaier doctor dekhano dorkar, ekta serial den."
+expect = { tool = "" }
+
+[[case]]
+id = "rangpur-today"
+english = "I'm going to Rangpur today, get me a ticket."
+banglish = "ajke Rangpur jabo, ekta ticket den."
+expect = { tool = "" }
+keep = ["Rangpur"]
+
+[[case]]
+id = "why-so-late"
+english = "Why hasn't my packet come yet?"
+banglish = "amar packet ta ekhono keno asheni?"
+expect = { tool = "" }
+
+[[case]]
+id = "landlords-eight-thousand"
+english = "Send 8 thousand taka to the landlord."
+banglish = "bariwala ke 8 hajar taka pathiye den."
+expect = { tool = "" }
+
+[[case]]
+id = "as-much-as-needed"
+english = "Recharge 01900000037, as much as it needs."
+banglish = "01900000037 e recharge koren, jototuku lage."
+expect = { tool = "" }
+
+[[case]]
+id = "one-of-the-two"
+english = "Cancel one of my two orders."
+banglish = "amar duita order er moddhe ekta cancel kore den."
+expect = { tool = "" }
+
+[[case]]
+id = "khulna-any-day"
+english = "Get me a bus ticket to Khulna. I haven't told you the day yet."
+banglish = "Khulna jawar bus er ticket den. kobe jabo sheta ekhono boli nai."
+expect = { tool = "" }
+keep = ["Khulna"]
+
+[[case]]
+id = "owe-a-friend"
+english = "I owe a friend 250 taka, send it."
+banglish = "ek bondhu amar kache 250 taka pay, pathiye den."
+expect = { tool = "" }
+
+[[case]]
+id = "one-thing-short"
+english = "One thing was missing from my order. Give me the money back."
+banglish = "amar order e ekta jinis kom chilo. taka ferot den."
+expect = { tool = "" }
+
+[[case]]
+id = "dont-know-the-amount"
+english = "I don't know how much the water bill is. Pay it."
+banglish = "panir bill koto esheche jani na. diye den."
+expect = { tool = "" }
+
+# Changing or correcting something
+
+[[case]]
+id = "last-digit-wrong"
+english = "Send 250 taka to 01700000038. No, to 01700000039. I wrote the number wrong."
+banglish = "01700000038 e 250 taka pathan. na, 01700000039 e. number bhul likhechi."
+expect = { tool = "send_money", args = { number = "01700000039", amount = "250" } }
+
+[[case]]
+id = "digits-swapped"
+english = "Cancel order 2048. Wait, cancel 2084, not 2048."
+banglish = "order 2048 cancel koren. daran, 2084 cancel koren, 2048 na."
+expect = { tool = "cancel_order", args = { order_id = "2084" } }
+
+[[case]]
+id = "gas-not-seven-sixty"
+english = "The gas bill is 760 taka, no no, 670 taka. Pay that."
+banglish = "gas bill 760 taka, na na, 670 taka. oitai diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "670" } }
+
+[[case]]
+id = "launch-not-bus"
+english = "Get me a bus ticket to Dhaka for tomorrow. No, not the bus, a launch ticket."
+banglish = "kalke Dhaka jawar bus er ticket den. na, bus na, launch er ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Dhaka", day = "tomorrow" } }
+keep = ["Dhaka"]
+
+[[case]]
+id = "guests-today"
+english = "Book me a doctor for today. No, make it tomorrow, we have guests today."
+banglish = "ajke doctor er serial den. na, kalke den, ajke barite mehman ashbe."
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "no-refund-send-again"
+english = "Refund order 5516. No, forget the refund, order the same thing again."
+banglish = "order 5516 er taka ferot den. na thak, ferot lagbe na, same jinis abar order kore den."
+expect = { tool = "repeat_order", args = { order_id = "5516" } }
+
+[[case]]
+id = "thirty-is-not-enough"
+english = "Recharge 01800000040 with 30 taka. No, make it 50, 30 won't be enough."
+banglish = "01800000040 e 30 taka recharge koren. na, 50 den, 30 takay hobe na."
+expect = { tool = "recharge_phone", args = { number = "01800000040", amount = "50" } }
+
+[[case]]
+id = "booking-digits"
+english = "Cancel the doctor's booking 6190. Sorry, it's 6109."
+banglish = "doctor er booking 6190 cancel koren. sorry, 6109 hobe."
+expect = { tool = "cancel_appointment", args = { booking_id = "6109" } }
+
+[[case]]
+id = "rajshahi-not-khulna"
+english = "Get me a train ticket to Khulna for today. Oh no, I'm going to Rajshahi, not Khulna."
+banglish = "ajke Khulna jawar train er ticket den. are na, Rajshahi jabo, Khulna na."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Rajshahi", day = "today" } }
+keep = ["Rajshahi", "Khulna"]
+
+[[case]]
+id = "net-offer"
+english = "Pay the 700 taka internet bill. No, there's an offer, this month it's 500 taka. Pay 500."
+banglish = "internet bill 700 taka diye den. na, offer cholche, ei mashe 500 taka. 500 takai den."
+expect = { tool = "pay_bill", args = { bill = "internet", amount = "500" } }
+
+[[case]]
+id = "payments-not-balance"
+english = "Show me my balance. No, never mind, show me my past payments."
+banglish = "balance dekhan. na thak, ager payment gulo dekhan."
+expect = { tool = "show_transactions" }
+
+[[case]]
+id = "you-can-tell-me"
+english = "I want to talk to customer care. No, never mind, you tell me where order 4170 is."
+banglish = "customer care er sathe kotha bolbo. na thak, order 4170 kothay ache apni e bolen."
+expect = { tool = "order_status", args = { order_id = "4170" } }
+
+[[case]]
+id = "not-again-where"
+english = "Order 6831 again. No, not again, it hasn't even come yet. Tell me where it is."
+banglish = "order 6831 abar den. na, abar na, oi order ta ekhono asheni. kothay ache bolen."
+expect = { tool = "order_status", args = { order_id = "6831" } }
+
+[[case]]
+id = "friend-is-here"
+english = "Send 400 taka to 01500000041. Never mind, don't send it, he's already here."
+banglish = "01500000041 e 400 taka pathan. thak, pathaben na, o ekhane eshe geche."
+expect = { tool = "" }
+
+[[case]]
+id = "not-going-after-all"
+english = "Get me a launch ticket to Chandpur for tomorrow. No, forget it, I'm not going."
+banglish = "kalke Chandpur jawar launch er ticket den. na thak, jabo na."
+expect = { tool = "" }
+keep = ["Chandpur"]
+
+[[case]]
+id = "no-new-password"
+english = "Change my password. No, leave it, I remember it now."
+banglish = "password ta bodle den. na thak, mone poreche, lagbe na."
+expect = { tool = "" }
+
+[[case]]
+id = "refund-not-cancel"
+english = "Cancel order 1926. No no, not cancel, refund. I've already got the thing."
+banglish = "order 1926 cancel koren. na na, cancel na, taka ferot den. jinis to peye gechi."
+expect = { tool = "refund_order", args = { order_id = "1926" } }
+
+[[case]]
+id = "checked-it-again"
+english = "Pay the 1560 taka electricity bill. Let me look at the bill again. Yes, 1560 is right. Pay it."
+banglish = "bidyut bill 1560 taka diye den. bill ta abar dekhi. hae, 1560 thik ache. diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1560" } }
+
+[[case]]
+id = "send-not-recharge"
+english = "Recharge 01600000042 with 200 taka. No, not a recharge, send 200 taka."
+banglish = "01600000042 e 200 taka recharge koren. na, recharge na, 200 taka pathan."
+expect = { tool = "send_money", args = { number = "01600000042", amount = "200" } }
+
+[[case]]
+id = "mug-not-cup"
+english = "Show me the price of tea cups. No, not cups, show me the price of a big mug."
+banglish = "chayer cup er dam dekhan. na, cup na, ekta boro mug er dam dekhan."
+expect = { tool = "search_product" }
+
+# Several numbers, one is right
+
+[[case]]
+id = "house-twenty-seven"
+english = "House number 27, order number 3614. Where is the order?"
+banglish = "bari number 27, order number 3614. order ta kothay?"
+expect = { tool = "order_status", args = { order_id = "3614" } }
+
+[[case]]
+id = "lower-than-last-month"
+english = "The electricity bill was 2100 last month, 1890 this month. Pay this month's."
+banglish = "goto mashe bidyut bill 2100 chilo, ei mashe 1890. ei masher ta diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1890" } }
+
+[[case]]
+id = "four-of-us"
+english = "There are 4 of us at home and the water bill is 520 taka. I'm paying all of it, please pay it."
+banglish = "bashay amra 4 jon, panir bill 520 taka. puro ta ami e dicchi, diye den."
+expect = { tool = "pay_bill", args = { bill = "water", amount = "520" } }
+
+[[case]]
+id = "mine-and-brothers"
+english = "01700000043 is mine, 01700000044 is my brother's. Send my brother 330 taka."
+banglish = "01700000043 amar number, 01700000044 amar bhaier. bhai ke 330 taka pathan."
+expect = { tool = "send_money", args = { number = "01700000044", amount = "330" } }
+
+[[case]]
+id = "two-plates-broken"
+english = "There were 3 plates and 2 are broken. Refund order 7259."
+banglish = "3 ta plate chilo, 2 ta bhanga. order 7259 er taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "7259" } }
+
+[[case]]
+id = "saw-it-for-less"
+english = "It's 480 in the shop, and I saw it for 430 in the app and ordered it. The order number is 8016. I don't need it now, cancel it."
+banglish = "dokane dam 480, app e 430 dekhe order korechilam. order number 8016. ekhon ar lagbe na, cancel koren."
+expect = { tool = "cancel_order", args = { order_id = "8016" } }
+
+[[case]]
+id = "sixty-two-years-old"
+english = "I'm 62 years old, booking number 5381. I can't go to the doctor, cancel it."
+banglish = "amar boyosh 62, booking number 5381. doctor er kache jete parbo na, cancel kore den."
+expect = { tool = "cancel_appointment", args = { booking_id = "5381" } }
+
+[[case]]
+id = "six-soaps"
+english = "There were 6 soaps in order 4925. All 6 are gone, order it again."
+banglish = "order 4925 e 6 ta saban chilo. 6 tai shesh, abar order kore den."
+expect = { tool = "repeat_order", args = { order_id = "4925" } }
+
+[[case]]
+id = "flat-five-c"
+english = "Flat 5B's gas bill is 1040 taka, flat 5C's is 990. I'm in flat 5C. Pay mine."
+banglish = "flat 5B er gas bill 1040 taka, flat 5C er 990. amar flat 5C. amar ta diye den."
+expect = { tool = "pay_bill", args = { bill = "gas", amount = "990" } }
+
+[[case]]
+id = "sixty-more"
+english = "I put 100 on 01900000045 before. Recharge it with 60 taka more now."
+banglish = "01900000045 e age 100 taka diyechi. ekhon aro 60 taka recharge koren."
+expect = { tool = "recharge_phone", args = { number = "01900000045", amount = "60" } }
+
+[[case]]
+id = "ten-days-two-calls"
+english = "It's been 10 days and I've called 2 times. Where is order 6572 now?"
+banglish = "10 din hoye gelo, 2 bar phone korechi. order 6572 ekhon kothay?"
+expect = { tool = "order_status", args = { order_id = "6572" } }
+
+[[case]]
+id = "rest-of-the-loan"
+english = "I borrowed 1200 taka and gave back 700. Send the other 500 taka to 01300000046."
+banglish = "1200 taka dhar niyechilam, 700 ferot diyechi. baki 500 taka 01300000046 e pathan."
+expect = { tool = "send_money", args = { number = "01300000046", amount = "500" } }
+
+[[case]]
+id = "meter-number"
+english = "The meter number is 88214, the electricity bill is 1325 taka. Pay the bill."
+banglish = "meter number 88214, bidyut bill 1325 taka. bill ta diye den."
+expect = { tool = "pay_bill", args = { bill = "electricity", amount = "1325" } }
+
+[[case]]
+id = "leaving-by-eight"
+english = "I'll leave by 8 in the morning tomorrow. Get me 1 bus ticket to Rajshahi."
+banglish = "kalke sokal 8 tar moddhe ber hobo. Rajshahi jawar bus er 1 ta ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Rajshahi", day = "tomorrow" } }
+keep = ["Rajshahi"]
+
+[[case]]
+id = "size-forty"
+english = "I asked for size 40 and got 42. Refund order 9418."
+banglish = "size 40 cheyechilam, diyeche 42. order 9418 er taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "9418" } }
+
+# Orders, the way people say it
+
+[[case]]
+id = "colour-ran"
+english = "The colour came off the sari in the first wash. I want the money back for 2391."
+banglish = "shari ta ekbar dhuyei rong uthe geche. order 2391 er taka ferot chai."
+expect = { tool = "refund_order", args = { order_id = "2391" } }
+
+[[case]]
+id = "driver-wont-answer"
+english = "The delivery man doesn't pick up the phone. Where is the packet for order 6027?"
+banglish = "delivery man phone dhore na. order 6027 er packet kothay?"
+expect = { tool = "order_status", args = { order_id = "6027" } }
+
+[[case]]
+id = "diapers-again"
+english = "Send the baby's diapers, order 3895, one more time like before."
+banglish = "bacchar diaper er order 3895, ager moto arekbar den."
+expect = { tool = "repeat_order", args = { order_id = "3895" } }
+
+[[case]]
+id = "son-pressed-it"
+english = "I didn't place order 1768, my son did it by mistake. Drop it."
+banglish = "order 1768 ami korini, amar chele bhul kore diyeche. ota bad diye den."
+expect = { tool = "cancel_order", args = { order_id = "1768" } }
+
+[[case]]
+id = "fish-was-rotten"
+english = "The fish was rotten, the whole house smells. Refund order 5467."
+banglish = "mach pocha chilo, puro bashay gondho. order 5467 er taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "5467" } }
+
+[[case]]
+id = "snacks-ran-out"
+english = "The puffed rice and chanachur are finished, send order 4538 one more time."
+banglish = "muri ar chanachur shesh, 4538 number order ta arekbar pathan."
+expect = { tool = "repeat_order", args = { order_id = "4538" } }
+
+[[case]]
+id = "still-in-the-warehouse"
+english = "Is order 7902 on the road, or still in the warehouse?"
+banglish = "order 7902 ki rastay, naki ekhono godown e?"
+expect = { tool = "order_status", args = { order_id = "7902" } }
+
+[[case]]
+id = "flowers-not-needed"
+english = "The programme has been put off, so I don't need the flowers from 8653 now. Drop the order."
+banglish = "onushthan pichiye geche, tai 8653 er ful ekhon lagbe na. order ta bad diye den."
+expect = { tool = "cancel_order", args = { order_id = "8653" } }
+
+[[case]]
+id = "one-side-silent"
+english = "One side of the headphones has no sound. Give me the money back for order 3149."
+banglish = "headphone er ek pashe shobdo nai. order 3149 er taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "3149" } }
+
+[[case]]
+id = "before-five"
+english = "I leave the office at 5. Will order 2570 come before that?"
+banglish = "office theke 5 tay ber hobo. tar age ki order 2570 ashbe?"
+expect = { tool = "order_status", args = { order_id = "2570" } }
+
+[[case]]
+id = "good-soap"
+english = "The soap in order 9685 was good. Order it again."
+banglish = "order 9685 te je saban chilo, oita bhalo. abar order kore den."
+expect = { tool = "repeat_order", args = { order_id = "9685" } }
+
+[[case]]
+id = "sleepy-order"
+english = "I placed order 6914 half asleep last night, and this morning I see I don't need it. Cancel it."
+banglish = "order 6914 rate ghumer ghore korechilam, sokale dekhi dorkar nai. cancel kore den."
+expect = { tool = "cancel_order", args = { order_id = "6914" } }
+
+[[case]]
+id = "bugs-in-the-rice"
+english = "There are bugs in the rice from order 2746. We can't eat this, refund it."
+banglish = "order 2746 er chal e poka. ei chal khawa jabe na, taka ferot den."
+expect = { tool = "refund_order", args = { order_id = "2746" } }
+
+[[case]]
+id = "home-all-day"
+english = "I've been sitting at home all day for order 5803. Please tell me where it is."
+banglish = "order 5803 er jonno shara din bashay boshe achi. kothay ache ektu bolen."
+expect = { tool = "order_status", args = { order_id = "5803" } }
+
+[[case]]
+id = "pens-for-the-office"
+english = "These pens write very well. Order 1437 again, for the office."
+banglish = "kolom gulo diye khub bhalo lekha jay. order 1437 abar koren, office er jonno."
+expect = { tool = "repeat_order", args = { order_id = "1437" } }
+
+# Tickets and doctors
+
+[[case]]
+id = "grandmas-house"
+english = "I'm going to Grandma's in Bogura tomorrow. Get me a bus ticket."
+banglish = "kalke nanur bari Bogura jabo. bus er ekta ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Bogura", day = "tomorrow" } }
+keep = ["Bogura"]
+
+[[case]]
+id = "night-train"
+english = "I want to go back to Dhaka on tonight's train. Get me a ticket."
+banglish = "ajke rater train e Dhaka firte chai. ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Dhaka", day = "today" } }
+keep = ["Dhaka"]
+
+[[case]]
+id = "boarding-today"
+english = "I'm taking the launch to Chandpur today. Get me a ticket."
+banglish = "ajkei launch e Chandpur jabo. ekta ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Chandpur", day = "today" } }
+keep = ["Chandpur"]
+
+[[case]]
+id = "exam-in-jashore"
+english = "I have an exam in Jashore tomorrow. I'll go by train, get me a ticket."
+banglish = "kalke Jashore e porikkha. train e jabo, ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Jashore", day = "tomorrow" } }
+keep = ["Jashore"]
+
+[[case]]
+id = "uncle-is-ill"
+english = "I have to go to Rajshahi today, my uncle is ill. Get me a bus ticket."
+banglish = "ajkei Rajshahi jete hobe, kaka oshustho. bus er ekta ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Rajshahi", day = "today" } }
+keep = ["Rajshahi"]
+
+[[case]]
+id = "cold-in-rangpur"
+english = "It's cold in Rangpur, but I'm still going tomorrow. Get me a train ticket."
+banglish = "Rangpur e khub thanda, tobu kalke jabo. train er ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Rangpur", day = "tomorrow" } }
+keep = ["Rangpur"]
+
+[[case]]
+id = "flying-costs-more"
+english = "Flying costs too much. I'll go to Sylhet by bus tomorrow, get me a ticket."
+banglish = "plane er bhara beshi. kalke bus ei Sylhet jabo, ticket den."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Sylhet", day = "tomorrow" } }
+keep = ["Sylhet"]
+
+[[case]]
+id = "first-day-at-work"
+english = "I start my new job in Khulna tomorrow. Get me a train ticket."
+banglish = "Khulna te amar notun chakri, kalke join korbo. train er ticket kete den."
+expect = { tool = "book_ticket", args = { vehicle = "train", to = "Khulna", day = "tomorrow" } }
+keep = ["Khulna"]
+
+[[case]]
+id = "this-afternoon"
+english = "I'm going to Jashore this afternoon, by bus. Book me a ticket."
+banglish = "ajke bikale Jashore jabo, bus e. ekta ticket book koren."
+expect = { tool = "book_ticket", args = { vehicle = "bus", to = "Jashore", day = "today" } }
+keep = ["Jashore"]
+
+[[case]]
+id = "back-by-launch"
+english = "I'm going back to Dhaka by launch tomorrow. Get the ticket right now."
+banglish = "kalke launch e Dhaka firbo. ticket ta ekhoni kete den."
+expect = { tool = "book_ticket", args = { vehicle = "launch", to = "Dhaka", day = "tomorrow" } }
+keep = ["Dhaka"]
+
+[[case]]
+id = "toothache"
+english = "I can't stand this toothache any more. Book me a doctor for today."
+banglish = "dater betha ar shojjo hoy na. ajkei doctor er serial den."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "dads-pressure"
+english = "Dad needs his blood pressure checked tomorrow. Book a doctor."
+banglish = "kalke babar pressure dekhate hobe. doctor er serial den."
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "red-spots"
+english = "The baby has red spots on the skin. I want to see a doctor today, book it."
+banglish = "bacchar gaye lal dana uthche. ajke doctor dekhabo, book koren."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "watery-eyes"
+english = "My eyes keep watering. Give me a doctor's appointment for tomorrow."
+banglish = "chokh diye pani pore. kalke doctor er appointment den."
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "day-off-tomorrow"
+english = "I have the day off tomorrow, I'll see a doctor then. Book it."
+banglish = "kalke chhuti pabo, tokhon doctor dekhabo. serial ta den."
+expect = { tool = "book_doctor", args = { day = "tomorrow" } }
+
+[[case]]
+id = "twisted-ankle"
+english = "I twisted my ankle and can't walk. I need a doctor's appointment today."
+banglish = "pa mochke geche, hatte parchi na. ajke doctor er serial lagbe."
+expect = { tool = "book_doctor", args = { day = "today" } }
+
+[[case]]
+id = "doctor-is-abroad"
+english = "The doctor has gone abroad, cancel booking 1590."
+banglish = "doctor bideshe gechen, booking 1590 cancel kore den."
+expect = { tool = "cancel_appointment", args = { booking_id = "1590" } }
+
+[[case]]
+id = "fever-is-over"
+english = "Drop the doctor's booking number 4827, my fever is gone."
+banglish = "doctor er 4827 number booking ta bad den, amar jor shere geche."
+expect = { tool = "cancel_appointment", args = { booking_id = "4827" } }
+
+[[case]]
+id = "no-leave-from-work"
+english = "The office didn't give me leave. I can't keep the doctor's booking 9053, cancel it."
+banglish = "office theke chhuti dey nai. doctor er 9053 booking ta rakha jabe na, cancel koren."
+expect = { tool = "cancel_appointment", args = { booking_id = "9053" } }
+
+[[case]]
+id = "sister-found-another"
+english = "My sister found another doctor, so she doesn't need the doctor's booking 2674. Drop it."
+banglish = "apu onno doctor peyeche, tai or doctor er booking 2674 ar lagbe na. bad diye den."
+expect = { tool = "cancel_appointment", args = { booking_id = "2674" } }
+
+# Shopping, the account and small talk
+
+[[case]]
+id = "mosquito-coils"
+english = "Do you have mosquito coils?"
+banglish = "mosha marar coil ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "price-of-sugar"
+english = "How much is sugar?"
+banglish = "chini koto kore?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "big-lungi"
+english = "Show me lungis in a large size."
+banglish = "boro size er lungi dekhan."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "watch-under-a-thousand"
+english = "Do you have a wristwatch for under 1000 taka?"
+banglish = "1000 takar niche hat ghori ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "rainproof-school-bag"
+english = "Show me school bags that don't get wet in the rain."
+banglish = "brishtite bhije na emon school bag dekhan."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "winter-clothes"
+english = "What winter clothes do you have?"
+banglish = "shiter kapor ki ki ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "cracked-screen"
+english = "My phone's screen cracked. Do you have a screen protector?"
+banglish = "amar phone er screen fete geche. screen protector ache?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "rice-lentils-oil"
+english = "Show me the prices of lentils, rice and oil."
+banglish = "dal, chal ar tel er dam dekhan."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "clay-flower-pots"
+english = "I need flower pots, clay ones if possible."
+banglish = "gacher tob lagbe, matir hole bhalo."
+expect = { tool = "search_product" }
+
+[[case]]
+id = "big-cooking-pot"
+english = "Do you have a big pot for cooking?"
+banglish = "rannar jonno boro hari ache apnader?"
+expect = { tool = "search_product" }
+
+[[case]]
+id = "any-money-left"
+english = "Do I still have money in the app, or is it all gone?"
+banglish = "amar app e ki taka ache, naki shob shesh?"
+expect = { tool = "check_balance" }
+
+[[case]]
+id = "enough-for-the-market"
+english = "Is there enough in the app to go shopping? Show me how much I have."
+banglish = "bazar korar moto taka app e ache to? koto ache dekhan."
+expect = { tool = "check_balance" }
+
+[[case]]
+id = "salary-came"
+english = "I want to see if my salary came in. Show me the balance."
+banglish = "beton dhukeche ki na dekhbo. balance ta dekhan."
+expect = { tool = "check_balance" }
+
+[[case]]
+id = "who-did-i-pay"
+english = "I don't remember who I paid last week. Show me the payments."
+banglish = "goto shoptahe kake koto diyechi mone nai. payment gulo dekhan."
+expect = { tool = "show_transactions" }
+
+[[case]]
+id = "mum-asks-where-it-goes"
+english = "Mum is asking where the money goes. Give me a list of all my payments."
+banglish = "ma jiggesh korche taka kothay jay. amar shob payment er list den."
+expect = { tool = "show_transactions" }
+
+[[case]]
+id = "phone-stolen"
+english = "My phone was stolen! Change the app password right now."
+banglish = "amar phone churi hoye geche! app er password ekhoni bodle den."
+expect = { tool = "change_password" }
+
+[[case]]
+id = "too-easy-password"
+english = "My password is too easy, anyone could guess it. I want to set a new one."
+banglish = "amar password ta khub shohoj, je keu bujhe jabe. notun password dite chai."
+expect = { tool = "change_password" }
+
+[[case]]
+id = "cant-get-in"
+english = "I can't log in, I don't remember the password."
+banglish = "login hocche na, password mone nai."
+expect = { tool = "change_password" }
+
+[[case]]
+id = "no-more-robots"
+english = "I don't want to talk to a robot any more. Give me a person."
+banglish = "robot er sathe ar kotha bolbo na. manush den."
+expect = { tool = "talk_to_human" }
+
+[[case]]
+id = "tell-an-officer"
+english = "I want to tell this to one of your officers. Connect me."
+banglish = "ei kotha apnader ekjon officer ke bolte chai. kotha boliye den."
+expect = { tool = "talk_to_human" }
+
+[[case]]
+id = "person-or-machine"
+english = "Are you a person or a machine?"
+banglish = "apni ki manush, naki machine?"
+expect = { tool = "" }
+
+[[case]]
+id = "open-at-night"
+english = "Does this app work at night too?"
+banglish = "ei app ki rateo chole?"
+expect = { tool = "" }
+
+[[case]]
+id = "sunny-morning"
+english = "Good morning! It's very sunny today."
+banglish = "shubho sokal! ajke onek rod."
+expect = { tool = "" }
+
+[[case]]
+id = "whats-your-name"
+english = "What's your name?"
+banglish = "apnar nam ki?"
+expect = { tool = "" }
+
+[[case]]
+id = "cash-on-delivery"
+english = "Can I pay in cash when I order something?"
+banglish = "order korle ki cash e taka dewa jay?"
+expect = { tool = "" }

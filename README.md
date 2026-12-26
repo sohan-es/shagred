@@ -53,6 +53,7 @@ You get a score for each way of typing, and a list of every question your AI mis
 | Page | What is in it |
 |---|---|
 | [Guide](docs/guide.md) | Connect your AI, write questions, read the score |
+| [Scores](docs/scores.md) | How 9 AIs did in English and in Banglish |
 | [How to help](CONTRIBUTING.md) | Send a spelling, report a bug, change the code |
 | [Security](SECURITY.md) | Report a security problem privately |
 | [Credits](CREDITS.md) | Where the spellings come from |

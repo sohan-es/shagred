@@ -71,7 +71,7 @@ args = { booking_id = "the booking number" }
 
 [[tool]]
 name = "book_ticket"
-description = "Books a ticket to another city"
+description = "Books a ticket from the user's own city to another city"
 args = { vehicle = "one of: bus, train, launch", to = "the city, in English letters", day = "one of: today, tomorrow" }
 
 [[tool]]
@@ -222,7 +222,7 @@ expect = { tool = "pay_bill", args = { bill = "internet", amount = "800" } }
 
 [[case]]
 id = "recharge-100"
-english = "Put 100 taka on 01700000001"
+english = "Recharge 01700000001 with 100 taka"
 banglish = "01700000001 number e 100 taka recharge kore den"
 expect = { tool = "recharge_phone", args = { number = "01700000001", amount = "100" } }
 

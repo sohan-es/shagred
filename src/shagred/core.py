@@ -8,7 +8,7 @@ import math
 import random
 import tomllib
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -24,6 +24,11 @@ ORDER = ("english", "banglish", *STYLES)
 LUCK = 0.02
 
 
+# The kinds of mistakes, the worst first: the first two can cost the user money
+KINDS = {"extra": "did something the user did not ask for", "detail": "right action, but a wrong detail",
+         "missed": "did nothing, or only a part"}
+
+
 class ConfigError(Exception):
     """The test file has a mistake the user can fix."""
 
@@ -37,6 +42,11 @@ class Case:
     args: dict = field(default_factory=dict)
     allow: list[str] = field(default_factory=list)  # may be used too, such as a search before the real action
     keep: list[str] = field(default_factory=list)
+    also: list[tuple[list[str], dict]] = field(default_factory=list)  # more (tools, args) the same message asks for
+
+    @property
+    def actions(self) -> list[tuple[list[str], dict]]:
+        return [(self.tools, self.args), *self.also] if self.tools else []
 
 
 @dataclass
@@ -49,6 +59,7 @@ class Result:
     reply: str
     status: str  # "pass", "fail" or "error" (the agent did not answer: not counted as wrong)
     why: str = ""
+    kind: str = ""  # of mistake, a name from KINDS
 
 
 def _names(value) -> list[str] | None:
@@ -80,7 +91,12 @@ def load(path: str | Path) -> tuple[str, list[Case]]:
         tools, allow = _names(expect["tool"]), _names(expect.get("allow", []))
         if tools is None or allow is None:
             raise ConfigError(f'{name}: tool and allow must be a name or a list of names, for example tool = ["a", "b"]')
-        cases.append(Case(raw["id"], raw["banglish"], raw.get("english", ""), tools, expect.get("args", {}), allow, raw.get("keep", [])))
+        also = expect.get("also", [])
+        also = [also] if isinstance(also, dict) else also
+        if not isinstance(also, list) or not all(isinstance(a, dict) and _names(a.get("tool")) for a in also) or (also and not tools):
+            raise ConfigError(f'{name}: write the second action like the first, for example also = {{ tool = "order_status" }}')
+        cases.append(Case(raw["id"], raw["banglish"], raw.get("english", ""), tools, expect.get("args", {}), allow, raw.get("keep", []),
+                          [(_names(a["tool"]), a.get("args", {})) for a in also]))
     if not cases:
         raise ConfigError(f"{path} has no [[case]] in it")
     return data.get("agent", {}).get("url", ""), cases
@@ -127,22 +143,46 @@ def _same(a, b) -> bool:
 
 def judge(case: Case, calls: list[dict]) -> str:
     """Empty when the agent did the right thing, else what was wrong."""
+    return mistake(case, calls)[1]
+
+
+def mistake(case: Case, calls: list[dict]) -> tuple[str, str]:
+    """The kind of mistake (a name from KINDS) and what was wrong. Both are empty when the agent did the right thing."""
+    actions = case.actions
     names = [str(c.get("name")) for c in calls]
-    wanted = " or ".join(case.tools)
-    wrong = list(dict.fromkeys(n for n in names if n not in case.tools and n not in case.allow))
+    known = [n for tools, _ in actions for n in tools]
+    wanted = " and ".join(dict.fromkeys(" or ".join(tools) for tools, _ in actions))
+    wrong = list(dict.fromkeys(n for n in names if n not in known and n not in case.allow))
     if wrong:  # also when the right tool was used too: the extra action could cancel or pay for something
-        return f"used {', '.join(wrong)}, but should " + (f"only use {wanted}" if case.tools else "use no tool")
-    if not case.tools:
-        return ""
-    right = [c for c in calls if c.get("name") in case.tools]
-    if not right:
-        return f"used only {', '.join(dict.fromkeys(names))}, but should also use {wanted}" if calls else f"did nothing, but should use {wanted}"
-    for call in right:
-        for key, value in case.args.items():
+        return "extra", f"used {', '.join(wrong)}, but should " + (f"only use {wanted}" if actions else "use no tool")
+    if not actions:
+        return "", ""
+    if not any(n in known for n in names):
+        return "missed", (f"used only {', '.join(dict.fromkeys(names))}, but should also use {wanted}" if calls
+                          else f"did nothing, but should use {wanted}")
+
+    def problem(call: dict, args: dict) -> str:
+        for key, value in args.items():
             got = call.get("arguments", {}).get(key)
             if not _same(got, value):
                 return f"{key} was {got!r}, but should be {value!r}"
-    return ""
+        return ""
+
+    for call, name in zip(calls, names):  # nothing extra: every call is one of the actions
+        problems = [problem(call, args) for tools, args in actions if name in tools]
+        if problems and all(problems):
+            return "detail", " or ".join(problems)
+    for tools, args in actions:  # nothing forgotten
+        if not any(name in tools and not problem(call, args) for call, name in zip(calls, names)):
+            details = ", ".join(f"{k} {v}" for k, v in args.items())
+            return "missed", f"did only a part: {' or '.join(tools)}{f' ({details})' if details else ''} is missing"
+    for tools, args in actions:  # nothing done twice: a second transfer is real money
+        done = Counter(json.dumps({} if args else call.get("arguments", {}), sort_keys=True, default=str)
+                       for call, name in zip(calls, names) if name in tools and name not in case.allow and not problem(call, args))
+        times = max(done.values(), default=0)
+        if times > actions.count((tools, args)):
+            return "extra", f"used {' or '.join(tools)} {times} times for one request"
+    return "", ""
 
 
 def run(agent: str | Callable, cases: list[Case], per_style: int = 3, seed: str = "1", timeout: float = 60, workers: int = 4,
@@ -154,12 +194,14 @@ def run(agent: str | Callable, cases: list[Case], per_style: int = 3, seed: str 
     def one(item: tuple[Case, str, str]) -> Result:
         case, style, text = item
         expected = {"tool": case.tools, "args": case.args, "allow": case.allow}
+        if case.also:
+            expected["also"] = [{"tool": tools, "args": args} for tools, args in case.also]
         try:
             calls, reply = ask(agent, case, style, text, timeout) if isinstance(agent, str) else agent(case, style, text, timeout)
         except (OSError, ValueError, http.client.HTTPException) as e:
             return Result(case.id, style, text, expected, [], "", "error", str(e))
-        why = judge(case, calls)
-        return Result(case.id, style, text, expected, calls, reply, "fail" if why else "pass", why)
+        kind, why = mistake(case, calls)
+        return Result(case.id, style, text, expected, calls, reply, "fail" if why else "pass", why, kind)
 
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         try:
@@ -199,7 +241,10 @@ def likely_range(share: float, cases: int) -> tuple[float, float]:
 
 
 def scores(results: list[Result]) -> dict[str, dict]:
-    """The score of each style, plus "all banglish". Every case counts the same. Errors are counted apart."""
+    """The score of each style, plus "all banglish". Every case counts the same. Errors are counted apart.
+
+    `always` is the share of cases that were right every time they were asked.
+    """
     cases = by_case(results)
     table = {}
     for style in (*ORDER, "all banglish"):
@@ -210,7 +255,7 @@ def scores(results: list[Result]) -> dict[str, dict]:
         shares = [row[style] for row in cases.values() if row.get(style) is not None]
         share = _mean(shares)
         low, high = likely_range(share, len(shares)) if shares else (None, None)
-        table[style] = {"score": share, "low": low, "high": high, "cases": len(shares),
+        table[style] = {"score": share, "always": _mean(s == 1 for s in shares), "low": low, "high": high, "cases": len(shares),
                         "right": sum(r.status == "pass" for r in asked), "asked": len(asked), "errors": len(rows) - len(asked)}
     return table
 

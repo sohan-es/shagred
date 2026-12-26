@@ -48,6 +48,7 @@ keep = ["Rahim"]
 | `tool = ""` | The AI should use no tool |
 | `tool = ["a", "b"]` | Any one of them is right |
 | `allow = ["search"]` | May be used too. Goes inside `expect` |
+| `also = { tool = "..." }` | The message asks for a second thing, and both must be done. Goes inside `expect` |
 
 ## Test an AI model by name
 
@@ -58,7 +59,7 @@ export OPENAI_API_KEY=...
 shagred run questions/services.toml --model openai/MODEL-NAME
 ```
 
-[`questions/services.toml`](../questions/services.toml) has 50 questions for a made-up app. With `--per-style 1` that is 300 questions to the model. **The company charges you for them.**
+[`questions/services.toml`](../questions/services.toml) has 50 questions for a made-up app. [`questions/benchmark.toml`](../questions/benchmark.toml) has the 500 behind our [scores](scores.md). Each question is asked in 6 ways, so with `--per-style 1` that is 300 or 3000 questions to the model. **The company charges you for them.** For a free key with a limit, add `--per-minute 12`.
 
 | Company | Write | Key |
 |---|---|---|
@@ -85,16 +86,18 @@ Your own file needs a `prompt` under `[agent]` and a `[[tool]]` for each thing t
 
 | In the report | Meaning |
 |---|---|
-| **Right** | The expected tool, the expected arguments, and no other tool unless you allowed it |
+| **Right** | The expected tool, the expected arguments, no other tool unless you allowed it, and nothing done twice |
 | **Every way of typing** | Each is asked the same number of times, English too |
 | **Likely range** | How sure the score is. Use 20 or more questions |
+| **Right every time** | Shows up when each question is asked more than once, for example with `--repeat 3`. An AI can be right once and wrong the next time |
+| **Kinds of mistakes** | Doing something the user did not ask for is worse than doing nothing, so they are counted apart |
 | **"Could still be luck"** | You need more questions to be sure |
 
 ## Limits
 
 - It checks which tool was used, not how good the reply is.
 - It tests one message at a time, and does not translate for you.
-- The spellings were counted in real posts and shop reviews. The typing mistakes, `booking` and `appointment` are our guess.
+- The spellings were counted in real posts and shop reviews. The typing mistakes, `booking`, `appointment` and the words for amounts (`sare`, `arai`, `dersho`, `pach`, `sho`) are our guess.
 - With `--model`, only the model's first step counts.
 
 ## More

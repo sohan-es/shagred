@@ -5,6 +5,7 @@ import os
 import re
 import tempfile
 import threading
+import time
 import unittest
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -15,12 +16,13 @@ from unittest import mock
 from shagred import demo
 from shagred.banglish import COUNTED, GROUPS, NEGATIVES, OTHER_WORDS, STYLES, WAYS, variants
 from shagred.cli import main
-from shagred.core import Case, ConfigError, Result, gap, judge, likely_range, load, questions, run, scores
+from shagred.core import Case, ConfigError, gap, judge, likely_range, load, mistake, questions, Result, run, scores
 from shagred.models import COMPANIES, Model, Tool, load_app
-from shagred.report import failures, page, verdict
+from shagred.report import failures, page, table, verdict
 
 FOOD = str(files("shagred") / "food.toml")
 SERVICES = str(Path(__file__).parent.parent / "questions" / "services.toml")
+BENCHMARK = str(Path(SERVICES).with_name("benchmark.toml"))
 
 
 def quiet(*argv):
@@ -115,6 +117,21 @@ class Judge(unittest.TestCase):
         self.assertIn("class", judge(case, [call("search"), call("dues", **{"class": 7})]))
         self.assertIn("used pay", judge(case, [call("dues", **{"class": 6}), call("pay")]))
 
+    def test_two_things_in_one_message(self):
+        def cancel(n):
+            return {"name": "cancel", "arguments": {"id": n}}
+        case = Case("c", "x", tools=["cancel"], args={"id": "1"}, also=[(["cancel"], {"id": "2"})])
+        self.assertEqual(judge(case, [cancel("2"), cancel(1)]), "")
+        self.assertIn("(id 2) is missing", judge(case, [cancel("1")]))
+        self.assertIn("id was '3'", judge(case, [cancel("1"), cancel("2"), cancel("3")]))
+        self.assertIn("used pay", judge(case, [cancel("1"), cancel("2"), {"name": "pay"}]))
+
+    def test_kinds_of_mistakes(self):
+        pay, wrong = {"name": "pay", "arguments": {"amount": 500}}, {"name": "pay", "arguments": {"amount": 5}}
+        for kind, calls in (("", [pay]), ("detail", [wrong]), ("missed", []), ("extra", [pay, {"name": "cancel"}])):
+            self.assertEqual(mistake(self.case, calls)[0], kind)
+        self.assertEqual(mistake(Case("c", "x"), [pay])[0], "extra")
+
     def test_no_tool_wanted(self):
         self.assertEqual(judge(Case("c", "x"), []), "")
         self.assertIn("no tool", judge(Case("c", "x"), [{"name": "pay"}]))
@@ -125,6 +142,13 @@ def answers(case, style, marks):
 
 
 class Scores(unittest.TestCase):
+    def test_right_every_time(self):
+        results = answers("a", "typo", "111") + answers("b", "typo", "110")
+        s = scores(results)["typo"]
+        self.assertEqual((s["always"], round(s["score"], 2)), (.5, .83))
+        self.assertIn("Right every time", table(results))
+        self.assertNotIn("every time", table(answers("a", "typo", "1") + answers("a", "short", "1")))
+
     def test_every_case_counts_the_same(self):
         s = scores(answers("a", "typo", "1111111111") + answers("b", "typo", "00"))["typo"]
         self.assertEqual((s["score"], s["right"], s["asked"], s["cases"]), (0.5, 10, 12, 2))
@@ -221,6 +245,38 @@ class Whole(unittest.TestCase):
         self.assertNotIn("<script>", html)
         self.assertNotIn("<b></", html.split("<h1>")[1][:8])
 
+    def test_the_same_action_twice_is_wrong(self):
+        send = {"name": "send", "arguments": {"to": "1", "amount": "500"}}
+        case = Case("c", "x", tools=["send"], args={"to": "1", "amount": "500"})
+        self.assertEqual(mistake(case, [send])[0], "")
+        self.assertEqual(mistake(case, [send, send])[0], "extra")
+        note = {"name": "send", "arguments": {"to": "1", "amount": 500, "note": "hi"}}
+        self.assertEqual(mistake(case, [send, note])[0], "extra")
+        twice = Case("c", "x", tools=["send"], args=case.args, also=[(["send"], dict(case.args))])
+        self.assertEqual(mistake(twice, [send, send])[0], "")
+        look = Case("c", "x", tools=["search"])
+        rice, oil = ({"name": "search", "arguments": {"query": q}} for q in ("rice", "oil"))
+        self.assertEqual(mistake(look, [rice, oil])[0], "")
+        self.assertEqual(mistake(look, [rice, rice])[0], "extra")
+        self.assertEqual(mistake(Case("c", "x", tools=["search"], allow=["search"]), [rice, rice])[0], "")
+
+    def test_report_shows_tool_calls_for_a_failure(self):
+        expected = {"tool": ["order_status"], "args": {"order_id": "<wanted>"}}
+        actual = [{"name": "order_status", "arguments": {"order_id": "<wrong>"}}]
+        right = [{"name": "order_status", "arguments": {"order_id": "<wanted>"}}]
+        failed = Result("order", "typo", "oder kothay?", expected, actual, "", "fail", "wrong order")
+        english = Result("order", "english", "Where is <wanted>?", expected, right, "", "pass")
+        other = Result("other", "english", "Another question", {}, [], "", "pass")
+        for results, has_english in (([failed, other, english], True), ([failed, other], False)):
+            html = page(results, "Report")
+            panel, = re.findall(r"<details>(.*?)</details>", html, re.DOTALL)
+            self.assertRegex(panel, r"(?s)Expected calls.*&lt;wanted&gt;.*Actual calls.*&lt;wrong&gt;")
+            self.assertNotRegex(panel, r"<wanted>|<wrong>")
+            self.assertNotIn("Another question", panel)
+            self.assertEqual("English example" in panel, has_english)
+            if has_english:
+                self.assertRegex(panel, r"(?s)English example \(right\).*Where is &lt;wanted&gt;\?.*order_status.*&lt;wanted&gt;")
+
 
 @contextlib.contextmanager
 def company(*answers):
@@ -307,6 +363,14 @@ class Models(unittest.TestCase):
                 self.model("google/m", url)(self.case, "typo", "x", 5)
             self.assertEqual(len(asked), 4)
 
+    def test_slow_mode_keeps_under_the_limit(self):
+        with company((200, {}, ANSWERS["google"])) as (url, asked):
+            model = Model("google/m", "", self.tools, url, per_minute=600)
+            start = time.monotonic()
+            run(model, [self.case], 1, workers=4)
+            self.assertGreaterEqual(time.monotonic() - start, .1 * (len(asked) - 1))
+            self.assertGreater(len(asked), 2)
+
     def test_a_wrong_key_stops_at_once_and_is_never_shown(self):
         with company((401, {}, {"error": {"message": "bad key secret-key"}})) as (url, asked):
             code, out, err = quiet("run", SERVICES, "--model", "openai/m", "--url", url, "--out", "/nonexistent")
@@ -339,17 +403,20 @@ class Models(unittest.TestCase):
             for f in Path(d).iterdir():
                 self.assertNotIn("secret-key", f.read_text())
 
-    def test_the_50_questions_are_ready(self):
-        _, cases = load(SERVICES)
-        prompt, tools = load_app(SERVICES, cases)
-        self.assertEqual(len(cases), 50)
-        self.assertTrue(prompt)
-        self.assertEqual({t.name for t in tools}, {name for c in cases for name in c.tools})
-        self.assertTrue(all(c.english for c in cases))
-        for case, _, text in questions(cases):
-            for value in case.args.values():
-                if value.isdigit() or value in case.keep:
-                    self.assertIn(value, text)
+    def test_the_questions_are_ready(self):
+        apps = []
+        for file, count in ((SERVICES, 50), (BENCHMARK, 500)):
+            _, cases = load(file)
+            apps.append(load_app(file, cases))
+            self.assertEqual(len(cases), count)
+            self.assertEqual({t.name for t in apps[-1][1]}, {n for c in cases for tools, _ in c.actions for n in tools})
+            self.assertTrue(all(c.english for c in cases))
+            for case, _, text in questions(cases):
+                for value in (v for _, args in case.actions for v in args.values()):
+                    if value in case.banglish and (value.isdigit() or value in case.keep):  # they stay as written, in every way of typing
+                        self.assertIn(value, text.replace(",", ""))  # English may say 1,135
+        self.assertEqual(apps[0], apps[1])  # the same app, so the scores can be compared
+        self.assertTrue(apps[0][0])
 
     def test_mistakes_in_the_tools_are_explained(self):
         with tempfile.TemporaryDirectory() as d:

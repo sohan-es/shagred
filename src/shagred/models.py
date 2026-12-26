@@ -63,12 +63,13 @@ def load_app(path: str | Path, cases: list[Case]) -> tuple[str, list[Tool]]:
         tools.append(Tool(raw["name"], raw["description"], args))
     known = {t.name: t.args for t in tools}
     for case in cases if tools else []:
-        for name in case.tools + case.allow:
-            if name not in known:
-                raise ConfigError(f"{case.id}: there is no [[tool]] named {name}")
-        for arg in case.args:
-            if not all(arg in known[name] for name in case.tools):
-                raise ConfigError(f"{case.id}: the tool has no argument named {arg}")
+        for names, args in [*case.actions, (case.allow, {})]:
+            for name in names:
+                if name not in known:
+                    raise ConfigError(f"{case.id}: there is no [[tool]] named {name}")
+                for arg in args:
+                    if arg not in known[name]:
+                        raise ConfigError(f"{case.id}: {name} has no argument named {arg}")
     return data.get("agent", {}).get("prompt", ""), tools
 
 
@@ -85,7 +86,7 @@ def _arguments(text) -> dict:
 class Model:
     """Call it like `core.ask`: it gives back the tools the model picked and its reply."""
 
-    def __init__(self, name: str, prompt: str, tools: list[Tool], url: str = "", wait: float = 2):
+    def __init__(self, name: str, prompt: str, tools: list[Tool], url: str = "", wait: float = 2, per_minute: int = 0):
         company, _, self.name = name.partition("/")
         if company not in COMPANIES or not self.name:
             raise ConfigError(f"Write the model as company/name, with one of these companies: {', '.join(COMPANIES)}")
@@ -104,6 +105,8 @@ class Model:
         self.prompt, self.tools, self.wait = prompt, tools, wait
         self.tokens = {"in": 0, "out": 0}
         self._lock = threading.Lock()
+        self._gap = 60 / per_minute if per_minute else 0  # seconds between two questions
+        self._next = 0.0
 
     def _request(self, text: str) -> dict:
         user = {"role": "user", "content": text}
@@ -157,6 +160,13 @@ class Model:
     def _hide(self, text: str) -> str:
         return text.replace(self._key, "(key)") if self._key else text
 
+    def _wait_for_turn(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            turn = max(now, self._next)
+            self._next = turn + self._gap
+        time.sleep(turn - now)
+
     def _send(self, body: dict, timeout: float) -> dict:
         headers = {"Content-Type": "application/json", "User-Agent": "shagred"}
         if self.kind == "messages":
@@ -164,6 +174,7 @@ class Model:
         elif self._key:
             headers["Authorization"] = f"Bearer {self._key}"
         for left in reversed(range(TRIES)):
+            self._wait_for_turn()
             request = urllib.request.Request(self.url, json.dumps(body).encode(), headers)
             try:
                 with _web.open(request, timeout=timeout) as response:
