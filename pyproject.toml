@@ -8,7 +8,7 @@ description = "Test if your AI understands how people really type: Banglish, sho
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "CREDITS.md"]
 keywords = ["banglish", "bangla", "llm", "ai-agents", "testing", "evaluation", "tool-calling"]
 dynamic = ["version"]
 

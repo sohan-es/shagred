@@ -1,0 +1,23 @@
+name: Something is broken
+description: Shagred stopped, or gave a wrong result
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Also say what you expected. Please remove keys and private messages first.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you ran, and what it printed
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Your system and Python version
+      placeholder: Ubuntu 24.04, Python 3.12

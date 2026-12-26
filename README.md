@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+[![Tests](https://github.com/sohan-es/shagred/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sohan-es/shagred/actions/workflows/test.yml)
+
 **Test if your AI understands how people really type.**
 
 Your AI understands "Where is my order?". Does it understand `amr oder kothai vai`?
@@ -48,8 +50,10 @@ You get a score for each way of typing, and a list of every question your AI mis
 
 ## Help
 
-Shagred is new and only knows Banglish for now. The best help is **how you really type**: fix a spelling in [`banglish.py`](src/shagred/banglish.py) or open an issue. Please never add real customers' messages.
+Shagred is new and only knows Banglish for now. The best help is **how you really type**: [send a spelling](https://github.com/sohan-es/shagred/issues/new/choose) or read [how to help](CONTRIBUTING.md). Please never add real customers' messages.
+
+Found a security problem? [Report it privately](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Spellings counted in [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) and [four more collections](docs/guide.md#where-the-spellings-come-from).
+[MIT](LICENSE). Spellings counted in [BanglaTLit](https://huggingface.co/datasets/aplycaebous/BanglaTLit) and [four more collections](CREDITS.md).

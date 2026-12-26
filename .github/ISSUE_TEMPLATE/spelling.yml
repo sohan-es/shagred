@@ -1,0 +1,28 @@
+name: How I type it
+description: Send a Banglish spelling that is missing or wrong
+title: "Spelling: "
+body:
+  - type: input
+    id: word
+    attributes:
+      label: The word
+      description: In Bangla or English
+      placeholder: appointment
+    validations:
+      required: true
+  - type: textarea
+    id: spellings
+    attributes:
+      label: How you type it
+      description: One spelling on each line, the most common first
+      placeholder: |
+        apointment
+        appoinment
+    validations:
+      required: true
+  - type: input
+    id: example
+    attributes:
+      label: An example
+      description: Write your own. Please no real customers' messages, names or phone numbers.
+      placeholder: kalke apointment ache?
