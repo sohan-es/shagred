@@ -5,12 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "shagred"
 description = "Test if your AI understands how people really type: Banglish, short forms and spelling mistakes."
-readme = "README.md"
+readme = "docs/pypi.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE", "CREDITS.md"]
-keywords = ["banglish", "bangla", "llm", "ai-agents", "testing", "evaluation", "tool-calling"]
+keywords = ["banglish", "bangla", "bengali", "llm", "ai-agents", "testing", "evaluation", "tool-calling"]
 dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://sohan-es.github.io/shagred/"
+Guide = "https://github.com/sohan-es/shagred/blob/main/docs/guide.md"
+Code = "https://github.com/sohan-es/shagred"
+Changes = "https://github.com/sohan-es/shagred/blob/main/CHANGELOG.md"
 
 [project.scripts]
 shagred = "shagred.cli:main"

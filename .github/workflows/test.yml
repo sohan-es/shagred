@@ -20,3 +20,13 @@ jobs:
       - run: pip install .
       - run: python -m unittest discover -s tests
       - run: shagred demo
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install build twine && python -m build && twine check --strict dist/*
+      - run: python -m tarfile -l dist/*.tar.gz && python -m zipfile -l dist/*.whl
+      - run: pip install dist/*.whl && cd / && shagred demo --out /tmp/report
