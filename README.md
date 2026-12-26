@@ -5,7 +5,10 @@
   </picture>
 </h1>
 
-[![Tests](https://github.com/sohan-es/shagred/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sohan-es/shagred/actions/workflows/test.yml)
+[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml)
+[![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE)
+[![Benchmark: 9 AIs, 500 questions](https://img.shields.io/badge/benchmark-9%20AIs%2C%20500%20questions-0a8f7a?style=flat-square&labelColor=052522)](https://sohan-es.github.io/shagred/)
 
 **Test if your AI understands how people really type.**
 
@@ -17,14 +20,14 @@ Many people write Bangla in English letters (Banglish), with short forms and spe
 
 ## Which AI understands Banglish?
 
-<a href="docs/scores.md">
+<a href="https://sohan-es.github.io/shagred/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/scores-dark.svg">
     <img src="assets/scores-light.svg" alt="Banglish scores: Claude Sonnet 5.6 99.5%, GPT-6.2 Sol 99.1%, Mistral 5 Nano 93.6%, Gemma 4 93.6%, GPT-6 Luna 92.7%, Claude Haiku 5.5 90.0%, Qwen 4 87.7%, gpt-oss 66.5%, Llama 3.1 38.4%" width="760">
   </picture>
 </a>
 
-500 questions, asked in English and in 5 ways of typing Banglish. AI wrote them, and a person checked 30. [How we tested, and the limits](docs/scores.md)
+500 questions, asked in English and in 5 ways of typing Banglish. AI wrote them, and a person checked 30. **[See the real mistakes](https://sohan-es.github.io/shagred/)** or [how we tested](docs/scores.md).
 
 ## Try it
 
