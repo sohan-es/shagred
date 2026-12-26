@@ -1,7 +1,7 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="Shagred" width="420">
+    <img src="assets/logo-light.svg" alt="Shagred, a Banglish benchmark for LLMs" width="420">
   </picture>
 </h1>
 
@@ -10,7 +10,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE)
 [![Benchmark: 9 AIs, 500 questions](https://img.shields.io/badge/benchmark-9%20AIs%2C%20500%20questions-0a8f7a?style=flat-square&labelColor=052522)](https://sohan-es.github.io/shagred/)
 
-**Test if your AI understands how people really type.**
+**A Banglish benchmark for LLMs, and a tool to test your own AI.**
 
 Your AI understands "Where is my order?". Does it understand `amr oder kothai vai`?
 
