@@ -1,6 +1,6 @@
 ---
 name: shagred
-description: Test if your AI understands Banglish, short forms and spelling mistakes
+description: Test if your AI understands Banglish and messy typing
 argument-hint: "[path to the AI app]"
 license: MIT
 ---

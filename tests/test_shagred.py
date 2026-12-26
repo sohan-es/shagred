@@ -458,10 +458,6 @@ class Version(unittest.TestCase):
 
     def test_the_skill_is_ready(self):
         root = Path(__file__).parent.parent
-        plugin = json.loads((root / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
-        shop = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
-        self.assertEqual(plugin["version"], __version__)
-        self.assertEqual([p["name"] for p in shop["plugins"]], [plugin["name"]])
         skill = (root / "skills/shagred/SKILL.md").read_text(encoding="utf-8")
         self.assertRegex(skill, r"\A---\nname: shagred\ndescription: .{40,90}\n")
         example = re.search(r"```toml\n(.*?)```", skill, re.S)[1]

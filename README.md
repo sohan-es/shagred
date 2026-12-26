@@ -38,14 +38,11 @@ shagred demo
 
 ### Let your coding agent do it
 
-In Claude Code:
-
-```
-/plugin install shagred --marketplace sohan-es/shagred
-/shagred
+```bash
+npx skills add sohan-es/shagred
 ```
 
-For Cursor, Codex and others: `npx skills add sohan-es/shagred`
+Then type `/shagred` in Claude Code, or ask Cursor, Codex and others to test your AI with Shagred.
 
 It finds your AI's tools, writes the questions, **asks you before it sends anything**, and explains what your AI got wrong.
 

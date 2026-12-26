@@ -7,6 +7,10 @@ pip install --upgrade git+https://github.com/sohan-es/shagred
 shagred --version
 ```
 
+## 0.2.2 (2026-12-27)
+
+- One way to add `/shagred`, for every coding agent: `npx skills add sohan-es/shagred`. It replaces the Claude Code plugin
+
 ## 0.2.1 (2026-12-27)
 
 - `/shagred` has one short line in the menu

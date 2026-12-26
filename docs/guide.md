@@ -10,10 +10,11 @@
 
 ## /shagred for coding agents
 
-| In | Write |
-|---|---|
-| Claude Code | `/plugin install shagred --marketplace sohan-es/shagred`, then `/shagred` |
-| Cursor, Codex and others | `npx skills add sohan-es/shagred`, then ask it to test your AI with Shagred |
+```bash
+npx skills add sohan-es/shagred
+```
+
+Then type `/shagred` in Claude Code, or ask Cursor, Codex and others to test your AI with Shagred. This needs [Node](https://nodejs.org). Without it, copy [`skills/shagred`](../skills/shagred) into `~/.claude/skills/`.
 
 It reads your app, writes the questions, asks you before it sends anything, and explains the result. [Read what it is told to do](../skills/shagred/SKILL.md).
 
