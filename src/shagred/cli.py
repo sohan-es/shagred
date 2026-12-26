@@ -10,7 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from . import __version__, demo, report
-from .core import ConfigError, load, questions, run, scores
+from .core import ConfigError, load, load_function, questions, run, scores
 from .models import Model, load_app
 
 
@@ -110,6 +110,8 @@ def main(argv: list[str] | None = None) -> int:
             count = len(questions(cases, args.per_style, args.seed, args.repeat))
             print(f"Asking {args.model} {count} questions" + (f", about {math.ceil(count / args.per_minute)} minutes" if args.per_minute else "")
                   + "\n", flush=True)
+        elif not args.url:
+            agent = load_function(args.file) or agent
         results = run(agent, cases, args.per_style, args.seed, args.timeout, args.workers, args.repeat)
         if args.model:
             about["tokens"] = agent.tokens

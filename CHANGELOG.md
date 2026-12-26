@@ -7,6 +7,12 @@ pip install --upgrade git+https://github.com/sohan-es/shagred
 shagred --version
 ```
 
+## 0.2.0 (2026-12-27)
+
+- `/shagred` for Claude Code and other coding agents: it writes the test for your app, asks before it sends anything, and explains the result
+- Your AI can be a Python function: `python = "my_agent.py:answer"`. No web address needed
+- New look for the main page
+
 ## 0.1.1 (2026-12-26)
 
 - The main page shows the scores of 9 AIs as a chart

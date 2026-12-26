@@ -2,6 +2,7 @@
 
 [agent]
 url = "http://localhost:8000/chat"   # where your agent listens
+# python = "my_agent.py:answer"        # or a Python function, instead of url
 
 [[case]]
 id = "order-status"

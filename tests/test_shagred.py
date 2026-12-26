@@ -206,6 +206,29 @@ class Whole(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(quiet("run", FOOD, "--url", url, "--out", d)[0], 2)
 
+    def test_the_agent_can_be_a_python_function(self):
+        food = Path(FOOD).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as d:
+            file = Path(d) / "shagred.toml"
+            def go(code, line='python = "my_agent.py:answer"'):
+                (Path(d) / "my_agent.py").write_text(code)
+                file.write_text(food.replace("[agent]", f"[agent]\n{line}"))
+                return quiet("run", str(file), "--per-style", "1", "--out", d)
+            code, out, _ = go("from shagred.demo import answer")
+            self.assertEqual(code, 0)
+            self.assertRegex(out, r"English +6/6 +100%")
+            code, _, err = go("def answer(message):\n    raise RuntimeError('no key')")  # a crash is not a wrong answer
+            self.assertEqual(code, 2)
+            self.assertIn("RuntimeError: no key", err)
+            self.assertEqual(go("def answer(message):\n    return 'hello'")[0], 2)
+            for code, line, wrong in (("x = 1", 'python = "my_agent.py:answer"', "no function called answer"),
+                                      ("import nothing_like_this", 'python = "my_agent.py:answer"', "could not start"),
+                                      ("x = 1", 'python = "other.py:answer"', "no such file"),
+                                      ("x = 1", 'python = "answer"', "no such file")):
+                status, _, err = go(code, line)
+                self.assertEqual(status, 2)
+                self.assertIn(wrong, err)
+
     def test_every_way_of_typing_is_asked_equally_often(self):
         _, cases = load(FOOD)
         for repeat in (1, 2):
@@ -432,6 +455,19 @@ class Version(unittest.TestCase):
     def test_the_newest_change_is_about_this_version(self):
         changes = (Path(__file__).parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"^## (\S+) \(\d{4}-\d\d-\d\d\)$", changes, re.M)[0], __version__)
+
+    def test_the_skill_is_ready(self):
+        root = Path(__file__).parent.parent
+        plugin = json.loads((root / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
+        shop = json.loads((root / ".claude-plugin/marketplace.json").read_text(encoding="utf-8"))
+        self.assertEqual(plugin["version"], __version__)
+        self.assertEqual([p["name"] for p in shop["plugins"]], [plugin["name"]])
+        skill = (root / "skills/shagred/SKILL.md").read_text(encoding="utf-8")
+        self.assertRegex(skill, r"\A---\nname: shagred\ndescription: .{50,1500}\n")
+        example = re.search(r"```toml\n(.*?)```", skill, re.S)[1]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "t.toml").write_text(example, encoding="utf-8")
+            self.assertEqual(len(load(Path(d) / "t.toml")[1]), 4)
 
 
 if __name__ == "__main__":

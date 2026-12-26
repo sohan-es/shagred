@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import http.client
+import importlib.util
 import json
 import math
 import random
+import sys
 import tomllib
 import urllib.request
 from collections import Counter, defaultdict
@@ -128,13 +130,50 @@ def ask(url: str, case: Case, style: str, text: str, timeout: float) -> tuple[li
     body = json.dumps({"input": text, "locale": "en" if style == "english" else "bn-Latn", "scenarioId": case.id}).encode()
     request = urllib.request.Request(url, body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
-        answer = json.loads(response.read())
+        return _read(json.loads(response.read()))
+
+
+def _read(answer) -> tuple[list[dict], str]:
+    """The tools and the reply in an agent's answer."""
     if not isinstance(answer, dict) or not isinstance(answer.get("toolCalls", []), list):
         raise ValueError('the answer must look like {"text": "...", "toolCalls": [{"name": "...", "arguments": {}}]}')
     calls = answer.get("toolCalls", [])
     if not all(isinstance(c, dict) and isinstance(c.get("arguments", {}), dict) for c in calls):
         raise ValueError("every tool call needs a name and arguments")
     return calls, str(answer.get("text", ""))
+
+
+def load_function(path: str | Path) -> Callable | None:
+    """The agent as a Python function, from python = "my_agent.py:answer" under [agent]. None when the file has no such line.
+
+    The function gets the message and gives back the same as an agent with an address: {"text": "...", "toolCalls": [...]}.
+    """
+    place = tomllib.loads(Path(path).read_text(encoding="utf-8")).get("agent", {}).get("python", "")
+    if not place:
+        return None
+    file, _, name = str(place).rpartition(":")
+    target = (Path(path).parent / file).resolve()
+    if not file or not target.is_file():
+        raise ConfigError(f'python = "{place}": no such file. Write it like "my_agent.py:answer", next to {path}')
+    sys.path.insert(0, str(target.parent))  # so it can import the files next to it
+    spec = importlib.util.spec_from_file_location(f"shagred_agent_{target.stem}", target)  # so json.py can't hide the real json
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    except Exception as e:
+        raise ConfigError(f"{file} could not start: {type(e).__name__}: {e}") from e
+    function = getattr(module, name, None)
+    if not callable(function):
+        raise ConfigError(f"{file} has no function called {name}")
+
+    def agent(case: Case, style: str, text: str, timeout: float) -> tuple[list[dict], str]:
+        try:
+            return _read(function(text))
+        except Exception as e:  # one crash is one unanswered question, not the end of the test
+            raise ValueError(f"{type(e).__name__}: {e}") from e
+
+    return agent
 
 
 def _same(a, b) -> bool:
@@ -189,7 +228,7 @@ def run(agent: str | Callable, cases: list[Case], per_style: int = 3, seed: str 
         repeat: int = 1) -> list[Result]:
     """`agent` is your agent's address, or a function called like `ask` without the address (see models.py)."""
     if isinstance(agent, str) and not agent.startswith(("http://", "https://")):
-        raise ConfigError("Give your agent's address, for example url = \"http://localhost:8000/chat\" under [agent]")
+        raise ConfigError("Say how to reach your agent under [agent]: url = \"http://localhost:8000/chat\" or python = \"my_agent.py:answer\"")
 
     def one(item: tuple[Case, str, str]) -> Result:
         case, style, text = item

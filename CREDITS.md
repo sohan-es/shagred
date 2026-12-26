@@ -14,4 +14,6 @@ Shagred's word list was counted from 77,170 real posts in five open collections.
 
 **Icons in the score chart:** from [Lobe Icons](https://github.com/lobehub/lobe-icons) by LobeHub, [MIT](tools/icons/LICENSE). The logos belong to their companies, which have no part in Shagred.
 
+**Letters in the pictures:** [Outfit](https://github.com/Outfitio/Outfit-Fonts), [SIL Open Font License 1.1](tools/outfit/OFL.txt).
+
 The authors do not endorse Shagred. Shagred's own code is under the [MIT license](LICENSE).

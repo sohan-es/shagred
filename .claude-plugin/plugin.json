@@ -1,0 +1,10 @@
+{
+  "name": "shagred",
+  "version": "0.2.0",
+  "description": "Test if your AI understands Banglish, short forms and spelling mistakes",
+  "author": { "name": "sohan-es" },
+  "homepage": "https://sohan-es.github.io/shagred/",
+  "repository": "https://github.com/sohan-es/shagred",
+  "license": "MIT",
+  "keywords": ["banglish", "bangla", "llm", "evaluation", "tool-calling", "testing"]
+}

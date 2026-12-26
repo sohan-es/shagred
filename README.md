@@ -31,13 +31,31 @@ pip install git+https://github.com/sohan-es/shagred
 shagred demo
 ```
 
-### Test your own AI
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
+  <img src="assets/demo-light.svg" alt="Example result of shagred demo, a pretend food app: English 100%, short like in chat 56%, typing mistakes 50%" width="560">
+</picture>
+
+### Let your coding agent do it
+
+In Claude Code:
+
+```
+/plugin install shagred --marketplace sohan-es/shagred
+/shagred
+```
+
+For Cursor, Codex and others: `npx skills add sohan-es/shagred`
+
+It finds your AI's tools, writes the questions, **asks you before it sends anything**, and explains what your AI got wrong.
+
+### Test your own AI by hand
 
 Run `shagred init shagred.toml`, then write your questions and what your AI should do:
 
 ```toml
 [agent]
-url = "http://localhost:8000/chat"
+python = "my_agent.py:answer"   # or url = "http://localhost:8000/chat"
 
 [[case]]
 id = "order-status"

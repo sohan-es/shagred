@@ -2,14 +2,34 @@
 
 | I want to | Go to |
 |---|---|
+| Let my coding agent do it | [`/shagred`](#shagred-for-coding-agents) |
 | Test my own app | [Connect your AI](#connect-your-ai), then [write your questions](#write-your-questions) |
 | Test a model such as GPT or Claude | [Test an AI model by name](#test-an-ai-model-by-name) |
 | See every command | [Commands](#commands) |
 | Understand my result | [The score](#the-score) and [limits](#limits) |
 
+## /shagred for coding agents
+
+| In | Write |
+|---|---|
+| Claude Code | `/plugin install shagred --marketplace sohan-es/shagred`, then `/shagred` |
+| Cursor, Codex and others | `npx skills add sohan-es/shagred`, then ask it to test your AI with Shagred |
+
+It reads your app, writes the questions, asks you before it sends anything, and explains the result. [Read what it is told to do](../skills/shagred/SKILL.md).
+
 ## Connect your AI
 
-Shagred sends each question as a POST request:
+**As a Python function.** The easiest way. Put `python = "my_agent.py:answer"` under `[agent]`:
+
+```python
+def answer(message):
+    # ask your AI here, but don't run the tools
+    return {"text": "It is on the way.", "toolCalls": [{"name": "order_status", "arguments": {"order_id": "4512"}}]}
+```
+
+It is called up to 4 times at once. Add `--workers 1` if your code can't do that. `--timeout` does not stop it.
+
+**With a web address,** for any language. Put `url = "http://localhost:8000/chat"` there instead. Shagred sends each question as a POST request:
 
 ```json
 {
