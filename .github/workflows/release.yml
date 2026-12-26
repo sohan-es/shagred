@@ -1,0 +1,26 @@
+# A new number in src/shagred/__init__.py makes a new release, with its part of CHANGELOG.md
+name: release
+on:
+  push:
+    branches: [main]
+    paths: [src/shagred/__init__.py]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install .
+      - run: python -m unittest discover -s tests
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(shagred --version)
+          awk -v v="$version" '/^## /{on=($2==v); next} on' CHANGELOG.md > notes.md
+          grep -q '^- ' notes.md
+          gh release view "v$version" > /dev/null 2>&1 && echo "v$version is already out" && exit 0
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Shagred $version" --notes-file notes.md

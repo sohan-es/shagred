@@ -13,7 +13,7 @@ from importlib.resources import files
 from pathlib import Path
 from unittest import mock
 
-from shagred import demo
+from shagred import __version__, demo
 from shagred.banglish import COUNTED, GROUPS, NEGATIVES, OTHER_WORDS, STYLES, WAYS, variants
 from shagred.cli import main
 from shagred.core import Case, ConfigError, gap, judge, likely_range, load, mistake, questions, Result, run, scores
@@ -426,6 +426,12 @@ class Models(unittest.TestCase):
                 f.write_text(f"{case}[[tool]]\n{tool}\n")
                 with self.subTest(tool), self.assertRaises(ConfigError):
                     load_app(f, load(f)[1])
+
+
+class Version(unittest.TestCase):
+    def test_the_newest_change_is_about_this_version(self):
+        changes = (Path(__file__).parent.parent / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"^## (\S+) \(\d{4}-\d\d-\d\d\)$", changes, re.M)[0], __version__)
 
 
 if __name__ == "__main__":
