@@ -38,11 +38,11 @@
 You need Python 3.11 or newer. The demo needs no AI and no key.
 
 ```bash
-pip install git+https://github.com/sohan-es/shagred
+pip install shagred
 shagred demo
 ```
 
-If pip says "externally managed", as on a new Ubuntu, write `pipx install` instead of `pip install`.
+If pip says "externally managed", as on a new Ubuntu, write `pipx install shagred`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">

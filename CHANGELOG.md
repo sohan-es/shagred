@@ -3,7 +3,7 @@
 Update to the newest version, then check which one you have:
 
 ```bash
-pip install --upgrade git+https://github.com/sohan-es/shagred
+pip install --upgrade shagred
 shagred --version
 ```
 

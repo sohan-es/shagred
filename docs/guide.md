@@ -117,7 +117,7 @@ Your own file needs a `prompt` under `[agent]` and a `[[tool]]` for each thing t
 **On every change in GitHub,** with your key as a secret:
 
 ```yaml
-- run: pip install git+https://github.com/sohan-es/shagred
+- run: pip install shagred
 - run: shagred run shagred.toml --per-style 1 --min-score 85
 ```
 

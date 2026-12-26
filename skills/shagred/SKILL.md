@@ -23,10 +23,10 @@ App to test: $ARGUMENTS (if empty, look for it in this project).
 Run `shagred --version`. If it is missing or older than 0.3.0, ask the user, then install it (Python 3.11 or newer):
 
 ```bash
-pip install --upgrade git+https://github.com/sohan-es/shagred
+pip install --upgrade shagred
 ```
 
-If pip says "externally managed", use `pipx install --force` with the same address.
+If pip says "externally managed", use `pipx install --force shagred`.
 
 ## 2. Find the AI
 

@@ -21,7 +21,7 @@ New spellings go in `GUESSED` in [`banglish.py`](src/shagred/banglish.py). A bug
 1. Write what changed at the top of [`CHANGELOG.md`](CHANGELOG.md).
 2. Change the number in [`__init__.py`](src/shagred/__init__.py): `0.3.0` to `0.3.1` for a fix, to `0.4.0` for something new.
 
-GitHub tests it and makes the release.
+GitHub tests it, makes the release and sends it to PyPI.
 
 > [!IMPORTANT]
 > Never send real customers' messages, names or phone numbers.
