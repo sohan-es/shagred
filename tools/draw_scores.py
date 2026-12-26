@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws the pictures of the README: the scores from docs/scores.md, and the result of the demo.   python3 tools/draw_scores.py"""
+"""Draws the pictures: the scores from docs/scores.md, the result of the demo, and the title of each page.   python3 tools/draw_scores.py"""
 import json
 import re
 import sys
@@ -19,6 +19,8 @@ MEANING = "Bangla typed in English letters, like \u201camr oder kothai vai\u201d
 NOTE = ["500 questions, 5 ways of typing Banglish. AI wrote them, and a person checked 30."]
 PHONE_MEANING = ["Bangla typed in English letters,", "like \u201camr oder kothai vai\u201d."]
 PHONE_NOTE = ["500 questions, 5 ways of typing Banglish.", "AI wrote them, and a person checked 30."]
+PAGES = {"guide": "Guide", "scores": "Banglish benchmark scores", "help": "Help Shagred", "changes": "What changed",
+         "security": "Security", "credits": "Credits"}
 BAR, PAD = 7, 24
 # The letters as shapes, because GitHub shows no fonts of our own. Outfit, see tools/outfit/OFL.txt
 FONT = json.loads((ROOT / "tools/outfit/glyphs.json").read_text(encoding="utf-8"))
@@ -137,10 +139,19 @@ def draw_demo(look: str) -> str:
     return finish(out)
 
 
+def draw_title(words: str, look: str) -> str:
+    """The title of a page, in the same letters as the README."""
+    wide, high = round(width(words, 36)) + 4, 44
+    return finish([f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} {high}" width="{wide}" height="{high}" role="img" aria-label="{words}">',
+                   write(0, 33, words, LOOKS[look][0], 36)])
+
+
 table = re.findall(r"^\| (.+?) \| ([\d.]+)% \| \*\*([\d.]+)%\*\* \|", (ROOT / "docs/scores.md").read_text(encoding="utf-8"), re.M)
 rows = [(name, float(english), float(banglish)) for name, english, banglish in table]
 for look in LOOKS:
     for phone in (False, True):
         (ROOT / f"assets/card-{'phone-' * phone}{look}.svg").write_text(draw(rows, look, phone), encoding="utf-8")
     (ROOT / f"assets/demo-{look}.svg").write_text(draw_demo(look), encoding="utf-8")
+    for page, words in PAGES.items():
+        (ROOT / f"assets/title-{page}-{look}.svg").write_text(draw_title(words, look), encoding="utf-8")
 print(f"Drew {len(rows)} AIs")

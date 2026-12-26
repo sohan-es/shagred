@@ -1,4 +1,4 @@
-# Credits
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/title-credits-dark.svg"><img src="assets/title-credits-light.svg" alt="Credits"></picture></h1>
 
 Shagred's word list was counted from 77,170 real posts in five open collections. Thank you to the people who made them.
 

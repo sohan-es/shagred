@@ -1,4 +1,4 @@
-# What changed
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/title-changes-dark.svg"><img src="assets/title-changes-light.svg" alt="What changed"></picture></h1>
 
 Update to the newest version, then check which one you have:
 

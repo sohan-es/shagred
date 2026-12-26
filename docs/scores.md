@@ -1,4 +1,4 @@
-# Banglish benchmark scores
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/title-scores-dark.svg"><img src="../assets/title-scores-light.svg" alt="Banglish benchmark scores"></picture></h1>
 
 How well do AIs understand Banglish? We asked 9 of them the same [500 questions](../questions/benchmark.toml) in English and in 5 ways of typing Banglish, on 25 and 26 December 2026. That is 3,000 questions for each AI. This is **question set 1**: if the questions change, the number changes too, because scores from different sets can't be compared.
 

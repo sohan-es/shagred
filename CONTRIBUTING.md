@@ -1,4 +1,4 @@
-# Help Shagred
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="assets/title-help-dark.svg"><img src="assets/title-help-light.svg" alt="Help Shagred"></picture></h1>
 
 The best help is **how you really type**. No code needed.
 

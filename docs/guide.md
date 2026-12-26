@@ -1,4 +1,4 @@
-# Guide
+<h1><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/title-guide-dark.svg"><img src="../assets/title-guide-light.svg" alt="Guide"></picture></h1>
 
 | I want to | Go to |
 |---|---|
