@@ -39,16 +39,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .sample{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:18px;min-height:52px}
 .chat{background:var(--chat);border-radius:18px 18px 4px 18px;padding:10px 16px;font-size:19px}
 .quiet{color:var(--soft)}
-#board{list-style:none;padding:0;margin-top:22px;margin-bottom:0}
-#board li{border-top:1px solid var(--line)}
-.row{width:100%;display:grid;grid-template-columns:26px 190px minmax(0,1fr) 72px 60px 14px;gap:14px;align-items:center;min-height:56px;padding:0}
+.table{border:1px solid var(--line);margin-top:26px}#board{list-style:none;padding:0;margin:0}
+#board>li{border-top:1px solid var(--line)}
+.row{width:100%;display:grid;grid-template-columns:26px 176px minmax(0,1fr) 72px 60px 14px;gap:28px;align-items:center;min-height:56px;padding:0 16px}
+.row>:nth-child(2){margin-inline-start:-14px}
+.row,.head{--v:linear-gradient(var(--line),var(--line));background:var(--v) 260px 0/1px 100% no-repeat,var(--v) calc(100% - 232px) 0/1px 100% no-repeat,var(--v) calc(100% - 132px) 0/1px 100% no-repeat}
 .ico{width:24px;height:24px;display:block;fill:currentColor;fill-rule:evenodd}
-.bar{height:14px;background:light-dark(#eef0f0,#142420)}
+.bar{height:7px;background:light-dark(#eef0f0,#142420)}
 .bar i{display:block;height:100%;background:var(--c);transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .num{text-align:end;font-variant-numeric:tabular-nums}b.num{font-weight:600}
 .arrow{width:8px;height:8px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;rotate:45deg;transition:rotate .2s}[aria-expanded=true] .arrow{rotate:225deg}
-.head{display:grid;grid-template-columns:1fr 72px 60px 14px;gap:14px;font-size:15px;color:var(--soft);margin-top:26px;align-items:center}
-.more{padding:2px 0 22px 40px;display:grid;gap:14px}.more p{margin:0}
+.head{display:grid;grid-template-columns:1fr 72px 60px 14px;gap:28px;font-size:15px;color:var(--soft);min-height:44px;padding:0 16px;align-items:center}
+.more{padding:16px 16px 22px 56px;border-top:1px solid var(--line);display:grid;gap:14px}.more p{margin:0}
 .more .chat{display:inline-block;font-size:17px;padding:7px 13px}.more dl{margin:0;display:grid;gap:14px}.more dd{margin:5px 0 0}
 .deep{background:var(--deep);color:#eef5f3;margin-top:clamp(44px,7vw,84px);padding-block:clamp(44px,7vw,84px);--soft:#a5c4bd;--line:#1a4640;--good:#34e0bd;--chat:#e6fff8;--qwen:#eef5f3}
 .deep .chat{color:#052522}
@@ -63,8 +65,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 footer{padding-block:clamp(40px,6vw,72px)}footer ul{padding-left:20px;margin-block:18px 28px;max-width:1040px}footer li{margin-block:8px;max-width:68ch}
 pre{overflow-x:auto;background:var(--chat);border-radius:12px;padding:16px;font-size:15px;margin-block:0}
 @media(max-width:760px){
-.row{grid-template-columns:24px minmax(0,1fr) 62px 58px 12px;gap:8px 10px;padding-block:12px}.row .bar{grid-column:1/-1;grid-row:2}
-.head{grid-template-columns:1fr 62px 58px 12px;gap:10px}.more{padding-left:0}#said{grid-template-columns:1fr}}
+.row{grid-template-columns:24px minmax(0,1fr) 62px 58px 12px;gap:8px 10px;padding:14px 12px}.row>:nth-child(2){margin:0}.row,.head{background:none}.row .bar{grid-column:1/-1;grid-row:2}
+.head{grid-template-columns:1fr 62px 58px 12px;gap:10px;padding:0 12px}.more{padding-inline:12px}#said{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -78,8 +80,10 @@ pre{overflow-x:auto;background:var(--chat);border-radius:12px;padding:16px;font-
 <section>
 <div id="ways" role="group" aria-label="Way of typing"></div>
 <div class="sample" aria-live="polite"><span class="chat" id="sample"></span><span class="quiet" id="note"></span></div>
-<div class="head"><span></span><span class="num" id="col">Banglish</span><span class="num">English</span><span></span></div>
+<div class="table">
+<div class="head"><span>AI</span><span class="num" id="col">Banglish</span><span class="num">English</span><span></span></div>
 <ol id="board"><li>Claude Sonnet 5.6: 99.5% in Banglish, 99.6% in English</li><li>GPT-6.2 Sol: 99.1% in Banglish, 99.2% in English</li><li>Mistral 5 Nano 95B: 93.6% in Banglish, 98.8% in English</li><li>Gemma 4 26B: 93.6% in Banglish, 99.4% in English</li><li>GPT-6 Luna: 92.7% in Banglish, 98.4% in English</li><li>Claude Haiku 5.5: 90.0% in Banglish, 95.6% in English</li><li>Qwen 4 35B: 87.7% in Banglish, 98.0% in English</li><li>gpt-oss 20B: 66.5% in Banglish, 86.4% in English</li><li>Llama 3.1 8B: 38.4% in Banglish, 76.0% in English</li></ol>
+</div>
 <p class="quiet">Open an AI to see its real mistakes.</p>
 </section>
 <section class="deep">
