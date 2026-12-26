@@ -32,8 +32,10 @@ MISTAKES = [("order 3309 bad dye den", "Cancel the order", "gpt", "Refunded it")
             ("order 4512 cancel korben na, ami nibo", "Don\u2019t cancel the order", "claude", "Cancelled it")]
 SOURCE = ["Real mistakes by GPT-6 Luna, Gemma 4 and Claude Haiku 5.5, in a made-up app."]
 PHONE_SOURCE = ["Real mistakes by GPT-6 Luna, Gemma 4", "and Claude Haiku 5.5, in a made-up app."]
-STEPS = [("You write", "a message, and what", "your AI should do"), ("Shagred rewrites it", "with other spellings,", "short forms and typos"),
-         ("Your AI answers", "and Shagred checks", "what it did"), ("You get a report", "with a score and", "every mistake")]
+STEPS = ["You write", "Shagred rewrites it", "Your AI answers", "You get a report"]
+EXAMPLE = [("Neat", "order 3309 bad diye den", True, "Cancelled it"),  # what GPT-6 Luna really did
+           ("Other spelling", "order 3309 bad diye dan", True, "Cancelled it"), ("Short form", "order 3309 bad dye den", False, "Refunded it"),
+           ("Typing mistake", "ordre 3309 bad dyie den", False, "Looked it up"), ("Casual word", "order 3309 bad diye den please", True, "Cancelled it")]
 PEOPLE = [("You build a chatbot", "See what your AI gets wrong", "before your users do"), ("You choose an AI", "Compare the scores", "of 9 AIs"),
           ("You study Bangla", "Use our 500 open", "test questions")]
 TEAL = {"light": "#0A8F7A", "dark": "#1FE0BE"}
@@ -155,6 +157,68 @@ def draw_demo(look: str) -> str:
     return finish(out)
 
 
+def mark(x: float, y: float, right: bool, look: str) -> str:
+    """A tick or a cross, 12 wide."""
+    shape, color = ("M0 6.5L4.5 11L12 2", TEAL[look]) if right else ("M1 1L11 11M11 1L1 11", COLORS["claude"][0])
+    return f'<path transform="translate({x} {y})" d="{shape}" fill="none" stroke="{color}" stroke-width="2.4"/>'
+
+
+def draw_steps(y: float, look: str, phone: bool) -> tuple[list[str], float]:
+    """How it works, as a diagram of one real message. Gives the pieces, and where the diagram ends."""
+    text, quiet, empty, _ = LOOKS[look]
+    out, arrows, right = [], [], sum(ok for _, _, ok, _ in EXAMPLE)
+
+    def box(x: float, y: float, wide: float, high: float) -> None:
+        out.append(f'<rect x="{x + .5}" y="{y + .5}" width="{wide - 1}" height="{high - 1}" fill="{empty}" stroke="{quiet}" stroke-opacity=".45"/>')
+
+    def step(n: int, x: float, y: float) -> None:
+        out.extend([write(x, y, str(n + 1), TEAL[look], 22, bold=True), write(x + 20, y - 1, STEPS[n], text, 16, bold=True)])
+
+    if phone:
+        wide, middle = 420 - 2 * PAD, 210
+        heights = [66, 16 + 26 * len(EXAMPLE), 54, 50 + 26 * len(EXAMPLE)]
+        y += 34
+        for n, high in enumerate(heights):
+            step(n, PAD, y)
+            top = y + 14
+            box(PAD, top, wide, high)
+            if n == 0:
+                out += [write(PAD + 16, top + 28, EXAMPLE[0][1], text, 17), write(PAD + 16, top + 51, "It should cancel the order", quiet, 15)]
+            elif n == 1:
+                out += [write(PAD + 16, top + 26 + 26 * i, typed, text, 16) for i, (_, typed, _, _) in enumerate(EXAMPLE)]
+            elif n == 2:
+                out += [icon("gpt", top + 16, look, PAD + 16), write(PAD + 50, top + 33, "GPT-6 Luna", text, 17)]
+            else:
+                for i, (way, _, ok, did) in enumerate(EXAMPLE):
+                    out += [write(PAD + 16, top + 26 + 26 * i, way, quiet, 16), mark(PAD + 190, top + 14 + 26 * i, ok, look),
+                            write(PAD + 214, top + 26 + 26 * i, did, text, 16)]
+                out.append(write(PAD + 16, top + high - 16, f"{right} of {len(EXAMPLE)} right", text, 17, bold=True))
+            y = top + high
+            if n < 3:
+                arrows.append(f"M{middle} {y + 6}V{y + 24}M{middle - 5} {y + 19}L{middle} {y + 24}L{middle + 5} {y + 19}")
+                y += 50
+        y += 24
+    else:
+        columns, row = ((24, 156), (216, 236), (488, 124), (652, 162)), 46
+        for n, (x, _) in enumerate(columns):
+            step(n, x, y + 36)
+        top, high = y + 56, row * len(EXAMPLE) - 10
+        center = top + high / 2
+        box(24, center - 48, 156, 96)
+        out += [write(40, center - 18, "order 3309", text, 17), write(40, center + 5, "bad diye den", text, 17), write(40, center + 31, "It should cancel", quiet, 14)]
+        box(488, top, 124, high)
+        out += [icon("gpt", center - 27, look, 539), write(550 - width("GPT-6 Luna", 16) / 2, center + 22, "GPT-6 Luna", text, 16)]
+        arrows.append(f"M180 {center}H198M198 {top + 18}V{top + high - 18}")
+        for i, (_, typed, ok, did) in enumerate(EXAMPLE):
+            line = top + row * i + 18
+            box(216, line - 18, 236, 36)
+            out += [write(228, line + 5.5, typed, text, 15), mark(652, line - 6, ok, look), write(676, line + 5.5, did, text, 16, bold=not ok)]
+            arrows += [f"M{a} {line}H{b}M{b - 5} {line - 4}L{b} {line}L{b - 5} {line + 4}" for a, b in ((198, 214), (454, 486), (614, 644))]
+        y = top + high + 24
+    out.append(f'<path d="{"".join(arrows)}" fill="none" stroke="{quiet}" stroke-width="1.5"/>')
+    return out, y
+
+
 def draw_about(look: str, phone: bool) -> str:
     """What Shagred is: three real mistakes, how it works and who it is for."""
     text, quiet, _, grid = LOOKS[look]
@@ -189,22 +253,23 @@ def draw_about(look: str, phone: bool) -> str:
     out += [write(PAD, y + 30 + 24 * n, words, quiet, 16) for n, words in enumerate(source)]
     y += 48 + 24 * (len(source) - 1)
     lines.append(f"M0 {y - .5}H{wide}")
-    for title, boxes in (("How it works", STEPS), ("Who it is for", PEOPLE)):
-        y = heading(y, title)
-        number, across = title == "How it works", 1 if phone else len(boxes)
-        box, high = wide / across, 76 if phone else 150 if number else 108
-        for n, (name, *words) in enumerate(boxes):
-            words = [" ".join(words)] if phone else words
-            x, top = PAD + box * (n % across), y + high * (n // across)
-            if number:
-                out.append(write(x, top + (38 if phone else 46), str(n + 1), TEAL[look], 28, bold=True))
-            x, top = x + (34 if number and phone else 0), top + (42 if number and not phone else 0)
-            out += [write(x, top + 34, name, text, bold=True), *(write(x, top + 58 + 22 * i, w, quiet, 16) for i, w in enumerate(words))]
-            if n % across:
-                lines.append(f"M{round(box * n)}.5 {y}V{y + high}")
-        rows = len(boxes) // across
-        lines += [f"M0 {y + high * n - .5}H{wide}" for n in range(1, rows + 1)]
-        y += high * rows
+    y = heading(y, "How it works")
+    if not phone:
+        out.append(write(wide - PAD, y - 15, f"A real example: {sum(e[2] for e in EXAMPLE)} of {len(EXAMPLE)} right", quiet, 16, end=True))
+    steps, y = draw_steps(y, look, phone)
+    out += steps
+    lines.append(f"M0 {y - .5}H{wide}")
+    y = heading(y, "Who it is for")
+    across, high = (1, 76) if phone else (len(PEOPLE), 108)
+    for n, (name, *words) in enumerate(PEOPLE):
+        x, top = PAD + wide / across * (n % across), y + high * (n // across)
+        words = [" ".join(words)] if phone else words
+        out += [write(x, top + 34, name, text, bold=True), *(write(x, top + 58 + 22 * i, w, quiet, 16) for i, w in enumerate(words))]
+        if n % across:
+            lines.append(f"M{round(wide / across * n)}.5 {y}V{y + high}")
+    rows = len(PEOPLE) // across
+    lines += [f"M0 {y + high * n - .5}H{wide}" for n in range(1, rows + 1)]
+    y += high * rows
     lines.pop()  # the frame is there already
     return finish([start(wide, y, grid, lines, f"{ABOUT} What Shagred is, how it works and who it is for"), *out])
 

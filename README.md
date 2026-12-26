@@ -5,7 +5,7 @@
   <img src="assets/logo-light.svg" alt="Shagred, a Banglish benchmark for LLMs" width="360">
 </picture>
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml) [![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE) [![See the real mistakes](https://img.shields.io/badge/see%20the%20real%20mistakes-0a8f7a?style=flat-square)](https://sohan-es.github.io/shagred/) [![How we tested](https://img.shields.io/badge/how%20we%20tested-0a8f7a?style=flat-square)](docs/scores.md)
+[![Tests](https://img.shields.io/github/actions/workflow/status/sohan-es/shagred/test.yml?branch=main&label=tests&style=flat-square&labelColor=052522)](https://github.com/sohan-es/shagred/actions/workflows/test.yml) [![Version](https://img.shields.io/github/v/release/sohan-es/shagred?label=version&color=0a8f7a&style=flat-square&labelColor=052522)](CHANGELOG.md) [![License: MIT](https://img.shields.io/badge/license-MIT-0a8f7a?style=flat-square&labelColor=052522)](LICENSE) [![See the real mistakes](https://img.shields.io/badge/see%20the%20real%20mistakes-0a8f7a?style=flat-square)](https://sohan-es.github.io/shagred/) [![Test your AI](https://img.shields.io/badge/test%20your%20AI-0a8f7a?style=flat-square)](#test-your-ai)
 
 <br>
 
@@ -14,7 +14,7 @@
     <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/about-phone-dark.svg">
     <source media="(max-width: 600px)" srcset="assets/about-phone-light.svg">
     <source media="(prefers-color-scheme: dark)" srcset="assets/about-dark.svg">
-    <img src="assets/about-light.svg" alt="Does your AI understand Banglish? Banglish is Bangla typed in English letters. Everyone spells it differently, so AIs can get it wrong. Shagred is a free tool that finds those mistakes. Real mistakes, in a made-up app: for 'order 3309 bad dye den' (cancel the order) GPT-6 Luna refunded it. For 'bidyt bill arai hajar taka diye den' (pay a 2,500 taka bill) Gemma 4 paid 1,500 taka. For 'order 4512 cancel korben na, ami nibo' (don't cancel the order) Claude Haiku 5.5 cancelled it. How it works: 1. You write a message, and what your AI should do. 2. Shagred rewrites it with other spellings, short forms and typos. 3. Your AI answers and Shagred checks what it did. 4. You get a report with a score and every mistake. Who it is for: people who build a chatbot, choose an AI or study Bangla." width="100%">
+    <img src="assets/about-light.svg" alt="Does your AI understand Banglish? Banglish is Bangla typed in English letters. Everyone spells it differently, so AIs can get it wrong. Shagred is a free tool that finds those mistakes. Real mistakes, in a made-up app: for 'order 3309 bad dye den' (cancel the order) GPT-6 Luna refunded it. For 'bidyt bill arai hajar taka diye den' (pay a 2,500 taka bill) Gemma 4 paid 1,500 taka. For 'order 4512 cancel korben na, ami nibo' (don't cancel the order) Claude Haiku 5.5 cancelled it. How it works: 1. You write a message, and what your AI should do. 2. Shagred rewrites it with other spellings, short forms and typos. 3. Your AI answers and Shagred checks what it did. 4. You get a report with a score and every mistake. A real example: 'order 3309 bad diye den', typed in 5 ways. GPT-6 Luna cancelled the order 3 times, refunded it once and only looked it up once. Who it is for: people who build a chatbot, choose an AI or study Bangla." width="100%">
   </picture>
 </a>
 
@@ -47,7 +47,7 @@ shagred demo
   <img src="assets/demo-light.svg" alt="Example result of shagred demo, a pretend food app: English 100%, short like in chat 56%, typing mistakes 50%" width="560">
 </picture>
 
-<h3><picture><source media="(prefers-color-scheme: dark)" srcset="assets/title-test-dark.svg"><img src="assets/title-test-light.svg" alt="Test your own AI"></picture></h3>
+<h3 id="test-your-ai"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/title-test-dark.svg"><img src="assets/title-test-light.svg" alt="Test your own AI"></picture></h3>
 
 **The easy way:** let your coding agent do it. Add the skill, then type `/shagred` in Claude Code, or ask Cursor, Codex and others to test your AI with Shagred. It asks you before it sends anything. Shagred checks what your AI does, such as cancel or pay, so it can't score an AI that only chats.
 
@@ -73,7 +73,7 @@ Shagred is new and only knows Banglish for now. The best help is [how you really
 
 <div align="center">
 
-[Guide](docs/guide.md) &nbsp;·&nbsp; [Scores](docs/scores.md) &nbsp;·&nbsp; [500 questions](questions/benchmark.toml) &nbsp;·&nbsp; [What changed](CHANGELOG.md) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Credits](CREDITS.md) &nbsp;·&nbsp; [MIT license](LICENSE)
+[Guide](docs/guide.md) &nbsp;·&nbsp; [How we tested](docs/scores.md) &nbsp;·&nbsp; [500 questions](questions/benchmark.toml) &nbsp;·&nbsp; [What changed](CHANGELOG.md) &nbsp;·&nbsp; [Security](SECURITY.md) &nbsp;·&nbsp; [Credits](CREDITS.md) &nbsp;·&nbsp; [MIT license](LICENSE)
 
 <sub>Shagred (শাগরেদ) is Bangla for "apprentice". This is your apprentice's exam.</sub>
 
