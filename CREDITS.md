@@ -12,4 +12,6 @@ Shagred's word list was counted from 77,170 real posts in five open collections.
 
 **What we changed:** we grouped the spellings of each word and counted them. Shagred has [only the words and counts](src/shagred/spellings.json), never a post. [This script](tools/build_spellings.py) does it.
 
+**Icons in the score chart:** from [Lobe Icons](https://github.com/lobehub/lobe-icons) by LobeHub, [MIT](tools/icons/LICENSE). The logos belong to their companies, which have no part in Shagred.
+
 The authors do not endorse Shagred. Shagred's own code is under the [MIT license](LICENSE).
